@@ -1,0 +1,305 @@
+export type ThemeId = 'oled' | 'slate' | 'indigo' | 'light';
+
+export type DensityId = 'cozy' | 'compact';
+
+export type PresenceStatus = 'online' | 'idle' | 'dnd' | 'offline';
+
+export type DataMode = 'local' | 'supabase';
+
+export type PermissionKey =
+  | 'admin'
+  | 'manage_channels'
+  | 'manage_messages'
+  | 'moderate_members'
+  | 'manage_roles'
+  | 'create_invites';
+
+export interface UserProfile {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  avatarAnimated?: boolean;
+  bannerStyle: string;
+  bannerAnimated?: boolean;
+  bio: string;
+  status: PresenceStatus;
+  customStatus?: string;
+  accentColor?: string;
+  createdAt: string;
+  isBot?: boolean;
+  publicKeyJwk?: JsonWebKey;
+}
+
+export interface Role {
+  id: string;
+  serverId: string;
+  name: string;
+  color: string;
+  position: number;
+  permissions: PermissionKey[];
+}
+
+export interface CustomEmoji {
+  id: string;
+  serverId: string;
+  name: string;
+  imageUrl: string;
+  animated?: boolean;
+}
+
+export interface SoundboardClip {
+  id: string;
+  serverId: string;
+  name: string;
+  emoji: string;
+  synthPreset?: 'airhorn' | 'rimshot' | 'fanfare' | 'boop' | 'applause' | 'laser' | 'gong' | 'chime';
+  audioDataUrl?: string;
+}
+
+export interface ServerMember {
+  serverId: string;
+  userId: string;
+  roleIds: string[];
+  joinedAt: string;
+  timeoutUntil?: string | null;
+  nickname?: string;
+}
+
+export interface Server {
+  id: string;
+  name: string;
+  description: string;
+  iconUrl: string;
+  bannerStyle: string;
+  ownerId: string;
+  raidLockdown: boolean;
+  createdAt: string;
+  emojis: CustomEmoji[];
+  soundboard?: SoundboardClip[];
+  bannedUserIds: string[];
+}
+
+export type ChannelType = 'text' | 'voice' | 'forum';
+
+export interface Channel {
+  id: string;
+  serverId: string;
+  name: string;
+  type: ChannelType;
+  category: string;
+  topic?: string;
+  slowmodeSeconds: number;
+  position: number;
+  unreadCount?: number;
+  mentionCount?: number;
+}
+
+export interface MessageAttachment {
+  id: string;
+  name: string;
+  type: string;
+  size: number;
+  url: string;
+  isSpoiler?: boolean;
+}
+
+export interface MessageReaction {
+  emoji: string;
+  emojiImageUrl?: string;
+  userIds: string[];
+}
+
+export interface PollOption {
+  id: string;
+  text: string;
+  voterIds: string[];
+}
+
+export interface PollData {
+  question: string;
+  multiSelect: boolean;
+  options: PollOption[];
+  expiresAt?: string | null;
+}
+
+export interface Message {
+  id: string;
+  channelId: string;
+  serverId?: string;
+  authorId: string;
+  content: string;
+  attachments: MessageAttachment[];
+  reactions: MessageReaction[];
+  replyToId?: string | null;
+  threadId?: string | null;
+  poll?: PollData | null;
+  pinned: boolean;
+  editedAt?: string | null;
+  createdAt: string;
+  isEncrypted?: boolean;
+  ciphertext?: string;
+  iv?: string;
+  senderPublicKeyJwk?: JsonWebKey;
+  systemNotice?: boolean;
+}
+
+export interface Thread {
+  id: string;
+  serverId: string;
+  channelId: string;
+  parentMessageId?: string;
+  name: string;
+  creatorId: string;
+  archived: boolean;
+  locked: boolean;
+  createdAt: string;
+}
+
+export interface ForumPost {
+  id: string;
+  serverId: string;
+  channelId: string;
+  title: string;
+  body: string;
+  authorId: string;
+  tags: string[];
+  upvoteUserIds: string[];
+  pinned: boolean;
+  locked: boolean;
+  threadId: string;
+  createdAt: string;
+}
+
+export interface DmThread {
+  id: string;
+  name?: string;
+  participantIds: string[];
+  e2eeEnabled: boolean;
+  createdAt: string;
+  lastMessageAt: string;
+}
+
+export interface Invite {
+  code: string;
+  serverId: string;
+  creatorId: string;
+  maxUses: number | null;
+  uses: number;
+  expiresAt: string | null;
+  createdAt: string;
+  revoked?: boolean;
+}
+
+export interface AutoModConfig {
+  serverId: string;
+  enabled: boolean;
+  blockedWords: string[];
+  blockedRegex: string[];
+  blockInvites: boolean;
+  rateLimitMaxMessages: number;
+  rateLimitWindowSeconds: number;
+  action: 'block' | 'flag';
+}
+
+export interface AuditLogEntry {
+  id: string;
+  serverId: string;
+  actorId: string;
+  targetId?: string;
+  action: string;
+  reason: string;
+  createdAt: string;
+}
+
+export interface ModReport {
+  id: string;
+  serverId: string;
+  reporterId: string;
+  targetUserId: string;
+  messageId?: string;
+  messageSnippet?: string;
+  reason: string;
+  status: 'open' | 'resolved' | 'dismissed';
+  resolvedBy?: string;
+  createdAt: string;
+}
+
+export interface UserSafetyPrefs {
+  dmsFromMutualsOnly: boolean;
+  phishingShieldEnabled: boolean;
+  mediaSpoilerNonFriends: boolean;
+  mediaSpoilerNewAccountsDays: number;
+  friendIds: string[];
+}
+
+export interface VoiceParticipant {
+  userId: string;
+  channelId: string;
+  serverId: string;
+  muted: boolean;
+  deafened: boolean;
+  cameraOn: boolean;
+  screenSharing: boolean;
+  joinedAt: string;
+}
+
+export interface P2PTransfer {
+  id: string;
+  peerId: string;
+  direction: 'send' | 'receive';
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  transferredBytes: number;
+  status: 'pending' | 'transferring' | 'verifying' | 'completed' | 'cancelled' | 'error';
+  sha256?: string;
+  verified?: boolean;
+  downloadUrl?: string;
+  error?: string;
+}
+
+export interface TurnConfig {
+  enabled: boolean;
+  urls: string;
+  username: string;
+  credential: string;
+}
+
+export interface SignalPacket {
+  type:
+    | 'voice:join'
+    | 'voice:leave'
+    | 'voice:state'
+    | 'voice:presence-req'
+    | 'rtc:offer'
+    | 'rtc:answer'
+    | 'rtc:ice'
+    | 'p2p:request'
+    | 'soundboard:play';
+  from: string;
+  to?: string;
+  channelId?: string;
+  serverId?: string;
+  payload?: unknown;
+}
+
+export interface HearthSnapshot {
+  users: Record<string, UserProfile>;
+  servers: Server[];
+  members: ServerMember[];
+  roles: Role[];
+  channels: Channel[];
+  messagesByChannel: Record<string, Message[]>;
+  threads: Thread[];
+  messagesByThread: Record<string, Message[]>;
+  forumPosts: ForumPost[];
+  dmThreads: DmThread[];
+  dmMessagesByThread: Record<string, Message[]>;
+  invites: Invite[];
+  automodByServer: Record<string, AutoModConfig>;
+  auditLogsByServer: Record<string, AuditLogEntry[]>;
+  reportsByServer: Record<string, ModReport[]>;
+  blockedUserIds: string[];
+  safetyPrefs: UserSafetyPrefs;
+}

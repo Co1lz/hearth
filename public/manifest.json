@@ -1,0 +1,31 @@
+{
+  "name": "HEARTH — Community Chat & Voice",
+  "short_name": "HEARTH",
+  "description": "Fast, safety-first, 100% anti-P2W community chat, unthrottled 1080p60 screen share, P2P file drop, and E2EE DMs.",
+  "start_url": "./#/",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0e12",
+  "theme_color": "#6366f1",
+  "orientation": "any",
+  "categories": ["social", "communication", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

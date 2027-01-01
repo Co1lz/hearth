@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Apple macOS Sequoia Dark (Default) */
+:root,
+[data-theme='slate'] {
+  --bg-rail: #101012;
+  --bg-sidebar: #161619;
+  --bg-stage: #1c1c1e;
+  --bg-elevated: #252529;
+  --bg-glass: rgba(34, 34, 38, 0.82);
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 255, 255, 0.115);
+  --bg-input: #141417;
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --specular: rgba(255, 255, 255, 0.09);
+  --text-primary: #f5f5f7;
+  --text-muted: #98989f;
+  --text-faint: #636369;
+  --status-online: #30d158;
+  --status-idle: #ffd60a;
+  --status-dnd: #ff453a;
+  --accent: #0a84ff;
+  --accent-hover: #0071e3;
+  --accent-soft: rgba(10, 132, 255, 0.18);
+}
+
+/* OLED Pitch Black */
+[data-theme='oled'] {
+  --bg-rail: #000000;
+  --bg-sidebar: #070709;
+  --bg-stage: #0b0b0d;
+  --bg-elevated: #141417;
+  --bg-glass: rgba(18, 18, 22, 0.86);
+  --bg-hover: rgba(255, 255, 255, 0.065);
+  --bg-active: rgba(255, 255, 255, 0.12);
+  --bg-input: #050507;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --specular: rgba(255, 255, 255, 0.08);
+  --text-primary: #ffffff;
+  --text-muted: #9a9aa1;
+  --text-faint: #636366;
+}
+
+/* Midnight Indigo */
+[data-theme='indigo'] {
+  --bg-rail: #080b16;
+  --bg-sidebar: #0e1324;
+  --bg-stage: #13192e;
+  --bg-elevated: #1b233d;
+  --bg-glass: rgba(24, 31, 56, 0.84);
+  --bg-hover: rgba(165, 180, 252, 0.085);
+  --bg-active: rgba(165, 180, 252, 0.15);
+  --bg-input: #0b1020;
+  --border-subtle: rgba(165, 180, 252, 0.14);
+  --specular: rgba(199, 210, 254, 0.12);
+  --text-primary: #f1f5ff;
+  --text-muted: #a2aed4;
+  --text-faint: #6675a3;
+}
+
+/* Apple macOS Light */
+[data-theme='light'] {
+  --bg-rail: #ebebf0;
+  --bg-sidebar: #f5f5f7;
+  --bg-stage: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.84);
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --bg-active: rgba(0, 0, 0, 0.08);
+  --bg-input: #f2f2f7;
+  --border-subtle: rgba(0, 0, 0, 0.085);
+  --specular: rgba(255, 255, 255, 0.9);
+  --text-primary: #1d1d1f;
+  --text-muted: #6e6e73;
+  --text-faint: #86868b;
+  --status-online: #28cd41;
+  --status-idle: #ff9f0a;
+  --status-dnd: #ff3b30;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-stage);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Liquid Glass Vibrancy Surfaces */
+.apple-glass {
+  background: var(--bg-glass);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  box-shadow: inset 0 1px 0 var(--specular);
+}
+
+.apple-modal {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: 22px;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.36),
+    0 2px 8px rgba(0, 0, 0, 0.14),
+    inset 0 1px 0 var(--specular);
+}
+
+[data-theme='light'] .apple-modal {
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 #ffffff;
+}
+
+.apple-header {
+  background: color-mix(in srgb, var(--bg-stage) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.apple-segmented {
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+.apple-press {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.apple-press:active {
+  transform: scale(0.97);
+}
+
+/* Whisper-thin macOS scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(142, 142, 147, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(142, 142, 147, 0.5);
+}
+
+.hearth-animated-banner {
+  background-size: 240% 240%;
+  animation: hearthGradientFlow 7s ease infinite;
+}
+
+@keyframes hearthGradientFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.hearth-animated-avatar {
+  animation: hearthAvatarPulse 3.5s ease-in-out infinite;
+}
+
+@keyframes hearthAvatarPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 12px var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 2.5px #ff9f0a, 0 0 14px rgba(255, 159, 10, 0.35);
+  }
+}
