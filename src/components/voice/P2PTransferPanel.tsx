@@ -58,8 +58,8 @@ export const P2PTransferPanel: React.FC<P2PTransferPanelProps> = ({ onClose }) =
 
         {connectedPeers.length === 0 ? (
           <div className="p-3 rounded-xl bg-hearth-elevated border border-hearth-border text-xs text-hearth-muted">
-            Waiting for another peer to join this voice room (open HEARTH in a second tab &amp;
-            switch sandbox user, or join from another device in Cloud Mode).
+            Waiting for another peer to join this voice room (open UrChat in a second tab &amp;
+            switch user, or join from another device in Cloud Mode).
           </div>
         ) : (
           <div className="space-y-2">

@@ -10,10 +10,10 @@ function svgEmojiDataUrl(bg: string, symbol: string): string {
 }
 
 const DEFAULT_EMOJIS: CustomEmoji[] = [
-  { id: 'emoji_hearth', serverId: 'srv_hearth_hq', name: 'hearth_flame', imageUrl: svgEmojiDataUrl('#f97316', '🔥'), animated: true },
-  { id: 'emoji_zero', serverId: 'srv_hearth_hq', name: 'zero_nitro', imageUrl: svgEmojiDataUrl('#6366f1', '⚡') },
-  { id: 'emoji_shield', serverId: 'srv_hearth_hq', name: 'safe_shield', imageUrl: svgEmojiDataUrl('#10b981', '🛡️') },
-  { id: 'emoji_rocket', serverId: 'srv_hearth_hq', name: 'ship_it', imageUrl: svgEmojiDataUrl('#ec4899', '🚀') },
+  { id: 'emoji_urchat', serverId: 'srv_hearth_hq', name: 'urchat', imageUrl: svgEmojiDataUrl('#0a84ff', '💬'), animated: true },
+  { id: 'emoji_zero', serverId: 'srv_hearth_hq', name: 'free_hd', imageUrl: svgEmojiDataUrl('#5e5ce6', '⚡') },
+  { id: 'emoji_shield', serverId: 'srv_hearth_hq', name: 'safe_shield', imageUrl: svgEmojiDataUrl('#30d158', '🛡️') },
+  { id: 'emoji_rocket', serverId: 'srv_hearth_hq', name: 'ship_it', imageUrl: svgEmojiDataUrl('#ff375f', '🚀') },
 ];
 
 export const DEFAULT_SOUNDBOARD: SoundboardClip[] = [
@@ -38,8 +38,8 @@ export function createSeedSnapshot(): HearthSnapshot {
         bannerAnimated: true,
         bio: 'Builder & community host. Zero paywalls, fast chat.',
         status: 'online',
-        customStatus: 'Hanging out in HEARTH',
-        accentColor: '#6366f1',
+        customStatus: 'Hanging out in UrChat',
+        accentColor: '#0a84ff',
         createdAt: daysAgo(420),
       },
       usr_maya: {
@@ -72,15 +72,15 @@ export function createSeedSnapshot(): HearthSnapshot {
         displayName: 'Nova Guest',
         avatarUrl: '✨',
         bannerStyle: 'linear-gradient(135deg, #f59e0b, #ef4444)',
-        bio: 'New to HEARTH!',
+        bio: 'New to UrChat!',
         status: 'dnd',
         customStatus: 'Focus mode',
         createdAt: daysAgo(2),
       },
       usr_sentinel: {
         id: 'usr_sentinel',
-        username: 'hearth.guard',
-        displayName: 'Hearth Guard',
+        username: 'urchat.guard',
+        displayName: 'UrChat Guard',
         avatarUrl: '🛡️',
         bannerStyle: 'linear-gradient(135deg, #059669, #0284c7)',
         bio: 'Built-in community safety assistant.',
@@ -93,10 +93,10 @@ export function createSeedSnapshot(): HearthSnapshot {
     servers: [
       {
         id: 'srv_hearth_hq',
-        name: 'HEARTH Commons',
+        name: 'UrChat Commons',
         description: 'Fast, clean, safety-first community chat & 1080p60 voice — 100% free.',
-        iconUrl: '🔥',
-        bannerStyle: 'linear-gradient(125deg, #f97316, #ec4899, #6366f1)',
+        iconUrl: '💬',
+        bannerStyle: 'linear-gradient(125deg, #38bdf8, #0a84ff, #5e5ce6)',
         ownerId: 'usr_alex',
         raidLockdown: false,
         createdAt: daysAgo(180),
@@ -171,7 +171,7 @@ export function createSeedSnapshot(): HearthSnapshot {
         name: 'welcome',
         type: 'text',
         category: 'Text Channels',
-        topic: 'Welcome to HEARTH — clean, fast, 100% free chat & voice.',
+        topic: 'Welcome to UrChat — clean, fast, 100% free chat & voice.',
         slowmodeSeconds: 0,
         position: 0,
       },
@@ -245,7 +245,7 @@ export function createSeedSnapshot(): HearthSnapshot {
           serverId: 'srv_hearth_hq',
           authorId: 'usr_sentinel',
           content:
-            'Welcome to **HEARTH** :hearth_flame:\n\nEverything is free and unlocked — **1080p/60fps screen sharing**, custom emoji, animated profiles, themes, P2P file transfers, and **E2EE DMs**.\n\nOpen HEARTH in a **second tab** to test live real-time chat right away!',
+            'Welcome to **UrChat** :urchat:\n\nEverything is free and unlocked — **1080p/60fps screen sharing**, custom emoji, animated profiles, themes, P2P file transfers, and **E2EE DMs**.\n\nOpen UrChat in a **second tab** to test live real-time chat right away!',
           attachments: [],
           reactions: [{ emoji: '🔥', userIds: ['usr_alex', 'usr_maya', 'usr_kai'] }],
           pinned: true,
@@ -272,7 +272,7 @@ export function createSeedSnapshot(): HearthSnapshot {
           serverId: 'srv_hearth_hq',
           authorId: 'usr_kai',
           content:
-            'Voice Lounge is super smooth — 1080p/60fps screen share and direct P2P file sharing work with zero limits! ||No Nitro needed.|| :zero_nitro:',
+            'Voice Lounge is super smooth — 1080p/60fps screen share and direct P2P file sharing work with zero limits! ||No subscriptions ever.|| :free_hd:',
           attachments: [],
           reactions: [{ emoji: '⚡', userIds: ['usr_alex', 'usr_maya'] }],
           replyToId: 'msg_g1',
@@ -312,7 +312,7 @@ export function createSeedSnapshot(): HearthSnapshot {
               type: 'image/svg+xml',
               size: 1480,
               url: `data:image/svg+xml;utf8,${encodeURIComponent(
-                '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="220" viewBox="0 0 520 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="50%" stop-color="#ec4899"/><stop offset="100%" stop-color="#f97316"/></linearGradient></defs><rect width="520" height="220" rx="18" fill="url(#g)"/><text x="50%" y="48%" fill="#fff" font-family="system-ui,sans-serif" font-size="28" font-weight="700" text-anchor="middle">HEARTH Media Shield</text><text x="50%" y="66%" fill="rgba(255,255,255,0.88)" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle">Auto-blurred for non-friends &amp; new accounts</text></svg>'
+                '<svg xmlns="http://www.w3.org/2000/svg" width="520" height="220" viewBox="0 0 520 220"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#0a84ff"/><stop offset="100%" stop-color="#5e5ce6"/></linearGradient></defs><rect width="520" height="220" rx="18" fill="url(#g)"/><text x="50%" y="48%" fill="#fff" font-family="-apple-system,system-ui,sans-serif" font-size="28" font-weight="700" text-anchor="middle">UrChat Media Shield</text><text x="50%" y="66%" fill="rgba(255,255,255,0.88)" font-family="-apple-system,system-ui,sans-serif" font-size="14" text-anchor="middle">Auto-blurred for non-friends &amp; new accounts</text></svg>'
               )}`,
             },
           ],
@@ -446,7 +446,7 @@ export function createSeedSnapshot(): HearthSnapshot {
       ],
     },
     invites: [
-      { code: 'HEARTH01', serverId: 'srv_hearth_hq', creatorId: 'usr_alex', maxUses: 100, uses: 4, expiresAt: null, createdAt: daysAgo(10) },
+      { code: 'URCHAT01', serverId: 'srv_hearth_hq', creatorId: 'usr_alex', maxUses: 100, uses: 4, expiresAt: null, createdAt: daysAgo(10) },
       { code: 'OPENWEB9', serverId: 'srv_builders', creatorId: 'usr_maya', maxUses: 25, uses: 2, expiresAt: null, createdAt: daysAgo(5) },
     ],
     automodByServer: {

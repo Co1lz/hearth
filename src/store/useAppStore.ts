@@ -69,6 +69,20 @@ interface AppState {
   applySnapshot: (snapshot: HearthSnapshot) => void;
 
   switchSandboxUser: (userId: string) => Promise<void>;
+  registerLocalAccount: (input: {
+    username: string;
+    displayName: string;
+    email?: string;
+    avatarUrl: string;
+    avatarAnimated: boolean;
+    bannerStyle: string;
+    bannerAnimated: boolean;
+    bio: string;
+    customStatus?: string;
+    accentColor?: string;
+  }) => Promise<{ ok: boolean; userId?: string; error?: string }>;
+  loginLocalAccount: (identifier: string) => Promise<{ ok: boolean; userId?: string; error?: string }>;
+  logout: () => Promise<void>;
   updateMyProfile: (patch: Partial<UserProfile>) => Promise<void>;
   rotateMyE2EEKeys: () => Promise<void>;
   updateSafetyPrefs: (prefs: UserSafetyPrefs) => Promise<void>;
@@ -260,6 +274,38 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!activeAdapter?.switchSandboxUser) return;
     const nextId = await activeAdapter.switchSandboxUser(userId);
     set({ currentUserId: nextId });
+  },
+
+  registerLocalAccount: async (input) => {
+    if (!activeAdapter?.registerLocalAccount) {
+      return { ok: false, error: 'Account registration requires Local Mode or Supabase Cloud Sign Up.' };
+    }
+    const res = await activeAdapter.registerLocalAccount(input);
+    if (res.ok && res.userId) {
+      set({ currentUserId: res.userId });
+    }
+    return res;
+  },
+
+  loginLocalAccount: async (identifier) => {
+    if (!activeAdapter?.loginLocalAccount) {
+      return { ok: false, error: 'Use Connect Cloud Server to sign in.' };
+    }
+    const res = await activeAdapter.loginLocalAccount(identifier);
+    if (res.ok && res.userId) {
+      set({ currentUserId: res.userId });
+    }
+    return res;
+  },
+
+  logout: async () => {
+    if (!activeAdapter) return;
+    if (activeAdapter.logoutLocalAccount) {
+      await activeAdapter.logoutLocalAccount();
+    } else if (activeAdapter.signOut) {
+      await activeAdapter.signOut();
+    }
+    set({ currentUserId: null });
   },
 
   updateMyProfile: async (patch) => {

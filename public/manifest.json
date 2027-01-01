@@ -1,12 +1,12 @@
 {
-  "name": "HEARTH — Community Chat & Voice",
-  "short_name": "HEARTH",
-  "description": "Fast, safety-first, 100% anti-P2W community chat, unthrottled 1080p60 screen share, P2P file drop, and E2EE DMs.",
+  "name": "UrChat — Community Chat & Voice",
+  "short_name": "UrChat",
+  "description": "Fast, safety-first, 100% free community chat, 1080p/60fps screen share, P2P file drop, and encrypted DMs.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d0e12",
-  "theme_color": "#6366f1",
+  "background_color": "#1c1c1e",
+  "theme_color": "#0a84ff",
   "orientation": "any",
   "categories": ["social", "communication", "productivity"],
   "icons": [

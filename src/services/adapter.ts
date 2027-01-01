@@ -39,6 +39,20 @@ export interface DataAdapter {
 
   getCurrentUserId(): string | null;
   switchSandboxUser?(userId: string): Promise<string>;
+  registerLocalAccount?(input: {
+    username: string;
+    displayName: string;
+    email?: string;
+    avatarUrl: string;
+    avatarAnimated: boolean;
+    bannerStyle: string;
+    bannerAnimated: boolean;
+    bio: string;
+    customStatus?: string;
+    accentColor?: string;
+  }): Promise<{ ok: boolean; userId?: string; error?: string }>;
+  loginLocalAccount?(identifier: string): Promise<{ ok: boolean; userId?: string; error?: string }>;
+  logoutLocalAccount?(): Promise<void>;
   signIn?(email: string, password: string): Promise<UserProfile>;
   signUp?(email: string, password: string, username: string, displayName: string): Promise<UserProfile>;
   signOut?(): Promise<void>;

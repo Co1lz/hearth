@@ -1,8 +1,8 @@
 {
-  "name": "hearth-chat",
+  "name": "urchat",
   "private": true,
-  "version": "1.0.0",
-  "description": "HEARTH — Fast, safety-first, 100% anti-P2W chatting, voice/video calling, and community web platform.",
+  "version": "1.1.0",
+  "description": "UrChat — Fast, safety-first, 100% free community chat, voice/video calling, and encrypted direct messaging.",
   "type": "module",
   "scripts": {
     "dev": "vite",

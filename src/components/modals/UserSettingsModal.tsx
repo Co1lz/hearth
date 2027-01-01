@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Mic, Palette, Sparkles, User, Users, X } from 'lucide-react';
+import { LogOut, Mic, Palette, Sparkles, User, Users, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useVoiceStore } from '../../store/useVoiceStore';
@@ -29,6 +29,7 @@ export const UserSettingsModal: React.FC = () => {
   const mode = useAppStore((s) => s.mode);
   const updateMyProfile = useAppStore((s) => s.updateMyProfile);
   const switchSandboxUser = useAppStore((s) => s.switchSandboxUser);
+  const logout = useAppStore((s) => s.logout);
 
   const theme = useUIStore((s) => s.theme);
   const accentColor = useUIStore((s) => s.accentColor);
@@ -151,6 +152,20 @@ export const UserSettingsModal: React.FC = () => {
                 </button>
               );
             })}
+            <div className="sm:mt-auto sm:pt-3 sm:border-t sm:border-hearth-border">
+              <button
+                type="button"
+                onClick={async () => {
+                  closeModal();
+                  await logout();
+                  showToast('Signed out of UrChat.', 'info');
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/15 whitespace-nowrap apple-press"
+              >
+                <LogOut className="w-4 h-4 shrink-0" />
+                Log Out
+              </button>
+            </div>
           </div>
 
           {/* Content */}
@@ -175,7 +190,9 @@ export const UserSettingsModal: React.FC = () => {
                   </div>
                   <div className="px-4 pb-4">
                     <div className="font-bold">{displayName || me.displayName}</div>
-                    <div className="text-xs text-hearth-muted">@{me.username}</div>
+                    <div className="text-xs text-hearth-muted">
+                      @{me.username} {me.email ? `• ${me.email}` : ''}
+                    </div>
                     {bio && <p className="text-xs text-hearth-muted mt-1.5">{bio}</p>}
                   </div>
                 </div>
@@ -505,9 +522,8 @@ export const UserSettingsModal: React.FC = () => {
               <div className="space-y-3">
                 <p className="text-xs text-hearth-muted">
                   In <strong>Local Sandbox Mode</strong>, each browser tab can act as a different
-                  user! Open HEARTH in a second tab and switch to another user to watch live
-                  real-time chat, reactions, WebRTC voice/video, P2P file drop, and E2EE DMs sync
-                  instantly via <code className="text-hearth-accent">BroadcastChannel</code>.
+                  user. Open UrChat in a second tab and switch users to test live real-time chat,
+                  reactions, WebRTC voice/video, P2P file drop, and E2EE DMs across tabs.
                 </p>
                 <div className="space-y-2">
                   {Object.values(users)

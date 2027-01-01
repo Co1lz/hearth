@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Flame, Link2, Plus, X } from 'lucide-react';
+import { Link2, MessageCircle, Plus, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 
@@ -58,7 +58,7 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!inviteCode.trim()) {
-      setError('Enter an invite code (e.g. HEARTH01 or OPENWEB9).');
+      setError('Enter an invite code (e.g. URCHAT01 or OPENWEB9).');
       return;
     }
     const res = await joinServerByInvite(inviteCode);
@@ -82,8 +82,8 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
       >
         <div className="px-5 py-4 border-b border-hearth-border flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold">
-            <Flame className="w-5 h-5 text-hearth-accent" />
-            Community Hub
+            <MessageCircle className="w-5 h-5 text-hearth-accent" />
+            UrChat Communities
           </div>
           <button
             type="button"
@@ -232,11 +232,11 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
               <input
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="HEARTH01 or https://.../#/invite/HEARTH01"
+                placeholder="URCHAT01 or https://.../#/invite/URCHAT01"
                 className="w-full px-3 py-2 rounded-xl bg-hearth-input border border-hearth-border text-sm font-mono focus:outline-none focus:border-hearth-accent"
               />
               <p className="text-[11px] text-hearth-muted">
-                Seeded demo invites: <code className="text-hearth-accent">HEARTH01</code>,{' '}
+                Demo invites: <code className="text-hearth-accent">URCHAT01</code>,{' '}
                 <code className="text-hearth-accent">OPENWEB9</code>
               </p>
             </div>

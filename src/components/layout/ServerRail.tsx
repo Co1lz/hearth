@@ -1,5 +1,5 @@
 import React from 'react';
-import { Cloud, Flame, Plus, ShieldCheck } from 'lucide-react';
+import { Cloud, MessageCircle, Plus, ShieldCheck } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 
@@ -47,7 +47,7 @@ export const ServerRail: React.FC<ServerRailProps> = ({
               : 'bg-hearth-elevated border border-hearth-border text-hearth-text hover:bg-hearth-accent hover:text-white hover:border-transparent'
           }`}
         >
-          <Flame className="w-5 h-5" />
+          <MessageCircle className="w-5 h-5" />
         </button>
       </div>
 

@@ -1,4 +1,4 @@
-name: Deploy HEARTH to GitHub Pages
+name: Deploy UrChat to GitHub Pages
 
 on:
   push:

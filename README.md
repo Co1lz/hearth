@@ -1,6 +1,8 @@
-# 🔥 HEARTH — Zero-Nitro, Safety-First Community Chat & Voice Platform
+# 💬 UrChat — Fast, Safety-First, 100% Free Community Chat & Voice
 
-**HEARTH** is a fast, modern, 100% anti-pay-to-win ("Zero Nitro") chatting, unthrottled 1080p/60fps voice/video calling, P2P file drop, and E2EE direct messaging platform built with **Vite + React 18 + TypeScript + Tailwind CSS + WebRTC + Web Crypto**, engineered to deploy effortlessly to **GitHub Pages** and scale to real multi-device multiplayer via **Supabase Free Tier**.
+**UrChat** is a fast, modern, Apple-inspired, 100% free ("Zero Nitro") chatting, 1080p/60fps voice & video calling, P2P file drop, and E2EE direct messaging web app built with **Vite + React 18 + TypeScript + Tailwind CSS + WebRTC + Web Crypto**, deployed on **GitHub Pages** with optional **Supabase Free Tier** cloud sync.
+
+**Live Website:** https://co1lz.github.io/hearth/
 
 ---
 
@@ -17,7 +19,8 @@
   - **Animated Avatars & Profile Banners**, custom server emoji uploads, and **4 instant themes** (**OLED Pitch Black**, **Slate Dark**, **Midnight Indigo**, **Clean Light**) + custom accent color picker
   - **100 MB+ P2P File Drop** over WebRTC `RTCDataChannel` (64 KB chunked streaming with automatic SHA-256 integrity verification)
 - **Dual-Mode Architecture**:
-  - **Local Sandbox Mode (Default)**: Works instantly with zero backend! Uses `localStorage` + `BroadcastChannel` with pre-seeded servers, channels, roles, custom emojis, and bots. Open HEARTH in **two browser tabs** (and switch users in *Settings → Sandbox Switcher*) to experience real-time chat, reactions, typing indicators, moderation, E2EE DMs, WebRTC calling, and P2P transfers live.
+  - **Onboarding & Profiles**: Create an account with username, display name, optional email, and full profile customization (animated avatars/banners, bio, status, themes), or log in instantly.
+  - **Local Sandbox Mode (Default)**: Works instantly with zero backend via `localStorage` + `BroadcastChannel`. Open UrChat in two browser tabs to test real-time chat, reactions, typing, moderation, E2EE DMs, WebRTC calling, and P2P transfers live.
   - **Live Cloud Mode (Supabase Free Tier)**: Activates automatically when `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` are set or pasted into the built-in **Connect Live Server** modal (Cloud icon on the left rail).
 - **Safety-First Engine**:
   - **DMs from Friends/Mutuals Only** enabled by default

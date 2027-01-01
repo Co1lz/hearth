@@ -21,18 +21,18 @@ import type {
   UserSafetyPrefs,
 } from '../types';
 import type { AdapterEvent, AdapterListener, DataAdapter } from './adapter';
-import { createSeedSnapshot, DEFAULT_CURRENT_USER_ID, DEFAULT_SOUNDBOARD } from './seedData';
+import { createSeedSnapshot, DEFAULT_SOUNDBOARD } from './seedData';
 import { ensureUserE2EEKeyPair } from './cryptoE2EE';
 import { generateInviteCode, uid } from '../utils/format';
 
-const STORAGE_KEY = 'hearth_sandbox_snapshot_v3';
-const USER_SESSION_KEY = 'hearth_sandbox_current_user_v1';
-const CHANNEL_NAME = 'hearth_sync_v3';
+const STORAGE_KEY = 'urchat_sandbox_snapshot_v1';
+const USER_SESSION_KEY = 'urchat_active_user_v1';
+const CHANNEL_NAME = 'urchat_sync_v1';
 
 export class LocalDemoAdapter implements DataAdapter {
   readonly mode = 'local' as const;
   private snapshot: HearthSnapshot;
-  private currentUserId: string;
+  private currentUserId: string | null;
   private listeners = new Set<AdapterListener>();
   private bc: BroadcastChannel | null = null;
   private tabId = uid('tab');
@@ -41,9 +41,7 @@ export class LocalDemoAdapter implements DataAdapter {
     this.snapshot = this.loadSnapshot();
     const savedTabUser = sessionStorage.getItem(USER_SESSION_KEY);
     this.currentUserId =
-      savedTabUser && this.snapshot.users[savedTabUser]
-        ? savedTabUser
-        : DEFAULT_CURRENT_USER_ID;
+      savedTabUser && this.snapshot.users[savedTabUser] ? savedTabUser : null;
   }
 
   private loadSnapshot(): HearthSnapshot {
@@ -126,8 +124,121 @@ export class LocalDemoAdapter implements DataAdapter {
     this.listeners.clear();
   }
 
-  getCurrentUserId(): string {
+  getCurrentUserId(): string | null {
     return this.currentUserId;
+  }
+
+  async registerLocalAccount(input: {
+    username: string;
+    displayName: string;
+    email?: string;
+    avatarUrl: string;
+    avatarAnimated: boolean;
+    bannerStyle: string;
+    bannerAnimated: boolean;
+    bio: string;
+    customStatus?: string;
+    accentColor?: string;
+  }): Promise<{ ok: boolean; userId?: string; error?: string }> {
+    const clean = input.username.trim().toLowerCase().replace(/^@+/, '');
+    const exists = Object.values(this.snapshot.users).some(
+      (u) => u.username.toLowerCase() === clean
+    );
+    if (exists) return { ok: false, error: `Username @${clean} is already taken.` };
+
+    const userId = uid('usr');
+    const { publicKeyJwk } = await ensureUserE2EEKeyPair(userId);
+    const profile: UserProfile = {
+      id: userId,
+      username: clean,
+      displayName: input.displayName.trim(),
+      email: input.email?.trim() || undefined,
+      avatarUrl: input.avatarUrl || '🦊',
+      avatarAnimated: input.avatarAnimated,
+      bannerStyle: input.bannerStyle,
+      bannerAnimated: input.bannerAnimated,
+      bio: input.bio,
+      status: 'online',
+      customStatus: input.customStatus || 'Online on UrChat',
+      accentColor: input.accentColor,
+      createdAt: new Date().toISOString(),
+      publicKeyJwk,
+    };
+
+    this.snapshot.users[userId] = profile;
+
+    // Auto-join seeded communities so new users can explore chat, voice, forums & mod tools right away
+    const nowIso = new Date().toISOString();
+    for (const srv of this.snapshot.servers) {
+      const founderRole = this.snapshot.roles.find(
+        (r) => r.serverId === srv.id && r.permissions.includes('admin')
+      );
+      this.snapshot.members.push({
+        serverId: srv.id,
+        userId,
+        roleIds: founderRole ? [founderRole.id] : [],
+        joinedAt: nowIso,
+      });
+    }
+
+    // Add Maya & Kai as friends and create a welcome E2EE DM thread
+    this.snapshot.safetyPrefs.friendIds = Array.from(
+      new Set([...this.snapshot.safetyPrefs.friendIds, 'usr_maya', 'usr_kai'])
+    );
+    const dmId = uid('dm');
+    this.snapshot.dmThreads.unshift({
+      id: dmId,
+      participantIds: [userId, 'usr_maya'],
+      e2eeEnabled: true,
+      createdAt: nowIso,
+      lastMessageAt: nowIso,
+    });
+    this.snapshot.dmMessagesByThread[dmId] = [
+      {
+        id: uid('dmsg'),
+        channelId: dmId,
+        authorId: 'usr_maya',
+        content: `Welcome to **UrChat**, ${profile.displayName}! End-to-end encryption is ready whenever you want to chat privately.`,
+        attachments: [],
+        reactions: [{ emoji: '👋', userIds: ['usr_maya'] }],
+        pinned: false,
+        createdAt: nowIso,
+      },
+    ];
+
+    this.currentUserId = userId;
+    sessionStorage.setItem(USER_SESSION_KEY, userId);
+    this.persistAndBroadcast();
+    return { ok: true, userId };
+  }
+
+  async loginLocalAccount(
+    identifier: string
+  ): Promise<{ ok: boolean; userId?: string; error?: string }> {
+    const q = identifier.trim().toLowerCase().replace(/^@+/, '');
+    const match = Object.values(this.snapshot.users).find(
+      (u) =>
+        !u.isBot &&
+        (u.username.toLowerCase() === q ||
+          (u.email && u.email.toLowerCase() === q) ||
+          u.displayName.toLowerCase() === q)
+    );
+    if (!match) {
+      return { ok: false, error: 'No account found with that username or email.' };
+    }
+    this.currentUserId = match.id;
+    sessionStorage.setItem(USER_SESSION_KEY, match.id);
+    if (!match.publicKeyJwk) {
+      const { publicKeyJwk } = await ensureUserE2EEKeyPair(match.id);
+      match.publicKeyJwk = publicKeyJwk;
+      this.persistAndBroadcast();
+    }
+    return { ok: true, userId: match.id };
+  }
+
+  async logoutLocalAccount(): Promise<void> {
+    this.currentUserId = null;
+    sessionStorage.removeItem(USER_SESSION_KEY);
   }
 
   async switchSandboxUser(userId: string): Promise<string> {
@@ -140,7 +251,7 @@ export class LocalDemoAdapter implements DataAdapter {
         this.persistAndBroadcast();
       }
     }
-    return this.currentUserId;
+    return this.currentUserId || '';
   }
 
   async updateProfile(userId: string, patch: Partial<UserProfile>): Promise<void> {
@@ -283,7 +394,7 @@ export class LocalDemoAdapter implements DataAdapter {
     };
     this.snapshot.channels.push(channel);
     if (channel.type === 'text') this.snapshot.messagesByChannel[channel.id] = [];
-    this.pushAudit(input.serverId, this.currentUserId, 'CHANNEL_CREATE', `Created ${channel.type} channel #${channel.name}`);
+    this.pushAudit(input.serverId, this.currentUserId || 'usr_sentinel', 'CHANNEL_CREATE', `Created ${channel.type} channel #${channel.name}`);
     this.persistAndBroadcast();
     return channel;
   }
@@ -314,7 +425,7 @@ export class LocalDemoAdapter implements DataAdapter {
     };
     if (srv) {
       srv.emojis.push(created);
-      this.pushAudit(serverId, this.currentUserId, 'EMOJI_ADD', `Added :${created.name}:`);
+      this.pushAudit(serverId, this.currentUserId || 'usr_sentinel', 'EMOJI_ADD', `Added :${created.name}:`);
       this.persistAndBroadcast();
     }
     return created;
@@ -350,7 +461,7 @@ export class LocalDemoAdapter implements DataAdapter {
       if (idx !== -1) {
         const updated: Role = { ...this.snapshot.roles[idx], ...roleInput, serverId };
         this.snapshot.roles[idx] = updated;
-        this.pushAudit(serverId, this.currentUserId, 'ROLE_UPDATE', `Updated role "${updated.name}"`);
+        this.pushAudit(serverId, this.currentUserId || 'usr_sentinel', 'ROLE_UPDATE', `Updated role "${updated.name}"`);
         this.persistAndBroadcast();
         return updated;
       }
@@ -364,7 +475,7 @@ export class LocalDemoAdapter implements DataAdapter {
       permissions: roleInput.permissions,
     };
     this.snapshot.roles.push(created);
-    this.pushAudit(serverId, this.currentUserId, 'ROLE_CREATE', `Created role "${created.name}"`);
+    this.pushAudit(serverId, this.currentUserId || 'usr_sentinel', 'ROLE_CREATE', `Created role "${created.name}"`);
     this.persistAndBroadcast();
     return created;
   }

@@ -12,6 +12,7 @@ import { ForumStage } from './components/chat/ForumStage';
 import { DmHomeView } from './components/chat/DmHomeView';
 import { VoiceStage } from './components/voice/VoiceStage';
 import { VoiceControlBar } from './components/voice/VoiceControlBar';
+import { AuthOnboarding } from './components/auth/AuthOnboarding';
 import { CreateJoinServerModal } from './components/modals/CreateJoinServerModal';
 import { CreateChannelModal } from './components/modals/CreateChannelModal';
 import { UserSettingsModal } from './components/modals/UserSettingsModal';
@@ -170,7 +171,7 @@ function WorkspaceShell() {
       onTouchEnd={handleTouchEnd}
       className="h-screen w-screen flex flex-col bg-hearth-stage text-hearth-text overflow-hidden"
     >
-      <MobileNav title={mobileTitle} subtitle={activeServer?.name || 'HEARTH'} />
+      <MobileNav title={mobileTitle} subtitle={activeServer?.name || 'UrChat'} />
 
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
         {mobileDrawer !== 'none' && (
@@ -287,7 +288,10 @@ function WorkspaceShell() {
 export default function App() {
   const bootWithAdapter = useAppStore((s) => s.bootWithAdapter);
   const initialized = useAppStore((s) => s.initialized);
+  const currentUserId = useAppStore((s) => s.currentUserId);
   const hydrateTheme = useUIStore((s) => s.hydrateTheme);
+  const activeModal = useUIStore((s) => s.activeModal);
+  const toastMessage = useUIStore((s) => s.toastMessage);
 
   useEffect(() => {
     hydrateTheme();
@@ -366,11 +370,33 @@ export default function App() {
   if (!initialized) {
     return (
       <div className="h-screen w-screen flex flex-col items-center justify-center bg-hearth-stage text-hearth-text gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-hearth-accent/20 border border-hearth-accent/40 flex items-center justify-center text-2xl animate-pulse">
-          🔥
+        <div className="w-12 h-12 rounded-[16px] bg-gradient-to-br from-[#38bdf8] via-[#0a84ff] to-[#5e5ce6] flex items-center justify-center text-white text-xl shadow-glow animate-pulse">
+          💬
         </div>
-        <div className="text-sm font-semibold">Starting HEARTH...</div>
+        <div className="text-sm font-semibold tracking-[-0.01em]">Starting UrChat...</div>
       </div>
+    );
+  }
+
+  if (!currentUserId) {
+    return (
+      <>
+        <AuthOnboarding />
+        {activeModal === 'connect-live' && <ConnectLiveModal />}
+        {toastMessage && (
+          <div
+            className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border text-xs font-medium shadow-apple apple-glass animate-fade-in ${
+              toastMessage.tone === 'danger'
+                ? 'border-red-500/40 text-red-300'
+                : toastMessage.tone === 'success'
+                ? 'border-[#30d158]/40 text-[#30d158]'
+                : 'border-hearth-border text-hearth-text'
+            }`}
+          >
+            {toastMessage.text}
+          </div>
+        )}
+      </>
     );
   }
 

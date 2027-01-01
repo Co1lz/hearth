@@ -43,7 +43,7 @@ export const ExternalLinkModal: React.FC = () => {
               ? 'High-Risk Phishing Link Detected'
               : isCaution
               ? 'External Link Caution'
-              : 'Leaving HEARTH — External Link Shield'}
+              : 'Leaving UrChat — External Link Shield'}
           </div>
           <button
             type="button"
