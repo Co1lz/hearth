@@ -55,6 +55,8 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
   const setActiveThreadId = useUIStore((s) => s.setActiveThreadId);
   const toggleMemberDrawer = useUIStore((s) => s.toggleMemberDrawer);
   const showMemberDrawer = useUIStore((s) => s.showMemberDrawer);
+  const mobileDrawer = useUIStore((s) => s.mobileDrawer);
+  const setMobileDrawer = useUIStore((s) => s.setMobileDrawer);
   const openModal = useUIStore((s) => s.openModal);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -140,7 +142,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
       )}
       <div className="flex-1 flex flex-col min-w-0 h-full relative z-10">
         {/* Clean Apple Vibrancy Header */}
-        <header className="h-14 px-5 border-b border-hearth-border apple-header flex items-center justify-between gap-3 shrink-0">
+        <header className="h-14 px-3 sm:px-5 border-b border-hearth-border apple-header flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {isDm ? (
               <>
@@ -288,18 +290,34 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
             </button>
 
             {!isDm && (
-              <button
-                type="button"
-                onClick={toggleMemberDrawer}
-                title="Toggle Members"
-                className={`hidden lg:flex p-2 rounded-lg transition ${
-                  showMemberDrawer
-                    ? 'bg-hearth-active text-hearth-text'
-                    : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawer(mobileDrawer === 'right' ? 'none' : 'right')}
+                  title="Toggle Members"
+                  aria-label="Toggle Members"
+                  className={`hidden md:flex xl:hidden p-2 rounded-lg transition ${
+                    mobileDrawer === 'right'
+                      ? 'bg-hearth-active text-hearth-text'
+                      : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleMemberDrawer}
+                  title="Toggle Members"
+                  aria-label="Toggle Members"
+                  className={`hidden xl:flex p-2 rounded-lg transition ${
+                    showMemberDrawer
+                      ? 'bg-hearth-active text-hearth-text'
+                      : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
+                  }`}
+                >
+                  <Users className="w-4 h-4" />
+                </button>
+              </>
             )}
           </div>
         </header>

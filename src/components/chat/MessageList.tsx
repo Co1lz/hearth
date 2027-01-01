@@ -169,7 +169,8 @@ export const MessageList: React.FC<MessageListProps> = ({
   }
 
   return (
-    <div className={`flex-1 overflow-y-auto px-4 py-4 ${isDm ? 'space-y-2' : density === 'compact' ? 'space-y-0.5' : 'space-y-1'}`}>
+    <div className="flex-1 overflow-y-auto px-2.5 sm:px-4 py-3 sm:py-4">
+      <div className={`max-w-5xl mx-auto w-full ${isDm ? 'space-y-2' : density === 'compact' ? 'space-y-0.5' : 'space-y-1'}`}>
       {visibleMessages.map((msg, index) => {
         const prev = visibleMessages[index - 1];
         const showDateDivider = !prev || !isSameDay(prev.createdAt, msg.createdAt);
@@ -779,6 +780,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         );
       })}
       <div ref={endRef} />
+      </div>
     </div>
   );
 };

@@ -1,8 +1,20 @@
 import { create } from 'zustand';
-import type { P2PTransfer, TurnConfig, VoiceParticipant } from '../types';
+import type { AudioProfileId, AudioSettings, P2PTransfer, TurnConfig, VoiceParticipant } from '../types';
 
 const TURN_STORAGE_KEY = 'hearth_turn_config_v1';
 const PTT_STORAGE_KEY = 'hearth_ptt_config_v1';
+const AUDIO_STORAGE_KEY = 'urchat_audio_settings_v1';
+
+const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  profile: 'studio',
+  inputDeviceId: 'default',
+  outputDeviceId: 'default',
+  inputGain: 100,
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  voiceClarityEq: true,
+};
 
 function loadTurnConfig(): TurnConfig {
   try {
@@ -22,6 +34,21 @@ function loadPttConfig(): { enabled: boolean; key: string } {
     // ignore
   }
   return { enabled: false, key: 'KeyV' };
+}
+
+function loadAudioSettings(): AudioSettings {
+  try {
+    const raw = localStorage.getItem(AUDIO_STORAGE_KEY);
+    if (raw) return { ...DEFAULT_AUDIO_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    // ignore
+  }
+  return { ...DEFAULT_AUDIO_SETTINGS };
+}
+
+export interface MediaDeviceOption {
+  deviceId: string;
+  label: string;
 }
 
 interface VoiceState {
@@ -44,6 +71,12 @@ interface VoiceState {
   pttKey: string;
   pttActive: boolean;
   pingMs: number;
+  audioBitrateKbps: number;
+  audioSettings: AudioSettings;
+  micTestActive: boolean;
+  micTestLevel: number;
+  availableInputs: MediaDeviceOption[];
+  availableOutputs: MediaDeviceOption[];
   pinnedScreenUserId: string | null;
   userVolumes: Record<string, number>; // 0..200
   localMutedUsers: Record<string, boolean>;
@@ -69,6 +102,12 @@ interface VoiceState {
   setPttConfig: (enabled: boolean, key?: string) => void;
   setPttActive: (active: boolean) => void;
   setPingMs: (ms: number) => void;
+  setAudioBitrateKbps: (kbps: number) => void;
+  updateAudioSettings: (patch: Partial<AudioSettings>) => void;
+  applyAudioProfile: (profile: AudioProfileId) => void;
+  setMicTestActive: (active: boolean) => void;
+  setMicTestLevel: (level: number) => void;
+  setAvailableDevices: (inputs: MediaDeviceOption[], outputs: MediaDeviceOption[]) => void;
   setPinnedScreenUserId: (userId: string | null) => void;
   setUserVolume: (userId: string, volume: number) => void;
   toggleLocalMuteUser: (userId: string) => void;
@@ -78,6 +117,7 @@ interface VoiceState {
 }
 
 const initialPtt = loadPttConfig();
+const initialAudio = loadAudioSettings();
 
 export const useVoiceStore = create<VoiceState>((set, get) => ({
   activeVoiceChannelId: null,
@@ -94,11 +134,17 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   screenSharing: false,
   screenSystemAudio: true,
   noiseGateEnabled: true,
-  noiseGateThreshold: 0.04,
+  noiseGateThreshold: 0.035,
   pttEnabled: initialPtt.enabled,
   pttKey: initialPtt.key,
   pttActive: false,
-  pingMs: 18,
+  pingMs: 14,
+  audioBitrateKbps: initialAudio.profile === 'music' ? 256 : initialAudio.profile === 'low-bandwidth' ? 48 : 128,
+  audioSettings: initialAudio,
+  micTestActive: false,
+  micTestLevel: 0,
+  availableInputs: [],
+  availableOutputs: [],
   pinnedScreenUserId: null,
   userVolumes: {},
   localMutedUsers: {},
@@ -165,7 +211,7 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
   setSpeakingLevel: (userId, level) =>
     set((s) => {
       const prev = s.speakingMap[userId] ?? 0;
-      if (Math.abs(prev - level) < 0.025 && (prev === 0) === (level === 0)) return s;
+      if (Math.abs(prev - level) < 0.02 && (prev === 0) === (level === 0)) return s;
       return { speakingMap: { ...s.speakingMap, [userId]: level } };
     }),
 
@@ -189,6 +235,54 @@ export const useVoiceStore = create<VoiceState>((set, get) => ({
 
   setPttActive: (pttActive) => set({ pttActive }),
   setPingMs: (pingMs) => set({ pingMs }),
+  setAudioBitrateKbps: (audioBitrateKbps) => set({ audioBitrateKbps }),
+
+  updateAudioSettings: (patch) => {
+    const next = { ...get().audioSettings, ...patch };
+    localStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(next));
+    const targetBitrate =
+      next.profile === 'music' ? 256 : next.profile === 'low-bandwidth' ? 48 : 128;
+    set({ audioSettings: next, audioBitrateKbps: targetBitrate });
+  },
+
+  applyAudioProfile: (profile) => {
+    const cur = get().audioSettings;
+    const next: AudioSettings =
+      profile === 'music'
+        ? {
+            ...cur,
+            profile,
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            voiceClarityEq: false,
+          }
+        : profile === 'low-bandwidth'
+        ? {
+            ...cur,
+            profile,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            voiceClarityEq: true,
+          }
+        : {
+            ...cur,
+            profile,
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            voiceClarityEq: true,
+          };
+    localStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(next));
+    const targetBitrate = profile === 'music' ? 256 : profile === 'low-bandwidth' ? 48 : 128;
+    set({ audioSettings: next, audioBitrateKbps: targetBitrate });
+  },
+
+  setMicTestActive: (micTestActive) => set({ micTestActive, micTestLevel: micTestActive ? get().micTestLevel : 0 }),
+  setMicTestLevel: (micTestLevel) => set({ micTestLevel }),
+  setAvailableDevices: (availableInputs, availableOutputs) => set({ availableInputs, availableOutputs }),
+
   setPinnedScreenUserId: (pinnedScreenUserId) => set({ pinnedScreenUserId }),
 
   setUserVolume: (userId, volume) =>

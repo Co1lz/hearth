@@ -12,7 +12,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ title, subtitle }) => {
   const setMobileDrawer = useUIStore((s) => s.setMobileDrawer);
 
   return (
-    <div className="lg:hidden h-12 px-3 bg-hearth-sidebar border-b border-hearth-border flex items-center justify-between gap-2 shrink-0">
+    <div className="md:hidden safe-top min-h-12 px-2.5 bg-hearth-sidebar border-b border-hearth-border flex items-center justify-between gap-2 shrink-0">
       <button
         type="button"
         onClick={() => setMobileDrawer(mobileDrawer === 'left' ? 'none' : 'left')}

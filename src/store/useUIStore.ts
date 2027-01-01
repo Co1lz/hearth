@@ -6,6 +6,7 @@ import type {
   FontFamilyId,
   FontSizeId,
   ThemeId,
+  UiScaleId,
   WallpaperId,
 } from '../types';
 import { applyAccentCssVars } from '../utils/format';
@@ -46,6 +47,7 @@ interface AppearancePrefs {
   fontFamily: FontFamilyId;
   fontSize: FontSizeId;
   cornerRadius: CornerRadiusId;
+  uiScale: UiScaleId;
   reducedMotion: boolean;
 }
 
@@ -58,6 +60,7 @@ const DEFAULT_APPEARANCE: AppearancePrefs = {
   fontFamily: 'system',
   fontSize: 'md',
   cornerRadius: 'apple',
+  uiScale: 'auto',
   reducedMotion: false,
 };
 
@@ -88,6 +91,7 @@ interface UIState extends AppearancePrefs {
   setFontFamily: (font: FontFamilyId) => void;
   setFontSize: (size: FontSizeId) => void;
   setCornerRadius: (radius: CornerRadiusId) => void;
+  setUiScale: (scale: UiScaleId) => void;
   setReducedMotion: (reduced: boolean) => void;
   resetAppearance: () => void;
 
@@ -158,6 +162,7 @@ function applyAppearanceToDom(prefs: AppearancePrefs) {
   root.setAttribute('data-font', prefs.fontFamily);
   root.setAttribute('data-font-size', prefs.fontSize);
   root.setAttribute('data-radius', prefs.cornerRadius);
+  root.setAttribute('data-scale', prefs.uiScale || 'auto');
   root.setAttribute('data-reduced-motion', prefs.reducedMotion ? 'true' : 'false');
 }
 
@@ -177,6 +182,7 @@ function extractPrefs(s: UIState): AppearancePrefs {
     fontFamily: s.fontFamily,
     fontSize: s.fontSize,
     cornerRadius: s.cornerRadius,
+    uiScale: s.uiScale,
     reducedMotion: s.reducedMotion,
   };
 }
@@ -262,6 +268,13 @@ export const useUIStore = create<UIState>((set, get) => ({
     savePrefs(next);
     applyAppearanceToDom(next);
     set({ cornerRadius });
+  },
+
+  setUiScale: (uiScale) => {
+    const next = { ...extractPrefs(get()), uiScale };
+    savePrefs(next);
+    applyAppearanceToDom(next);
+    set({ uiScale });
   },
 
   setReducedMotion: (reducedMotion) => {

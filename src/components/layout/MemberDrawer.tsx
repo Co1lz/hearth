@@ -44,7 +44,7 @@ export const MemberDrawer: React.FC<MemberDrawerProps> = ({ activeServerId }) =>
 
   if (!activeServer) {
     return (
-      <aside className="w-[264px] shrink-0 bg-hearth-sidebar border-l border-hearth-border flex flex-col p-4 select-none">
+      <aside className="w-[248px] xl:w-[264px] shrink-0 bg-hearth-sidebar border-l border-hearth-border flex flex-col p-4 select-none">
         <div className="text-xs font-semibold uppercase tracking-wider text-hearth-muted mb-3">
           Safety-First Status
         </div>
@@ -68,7 +68,7 @@ export const MemberDrawer: React.FC<MemberDrawerProps> = ({ activeServerId }) =>
   const openReportsCount = reports.filter((r) => r.status === 'open').length;
 
   return (
-    <aside className="w-[272px] shrink-0 bg-hearth-sidebar border-l border-hearth-border flex flex-col h-full select-none">
+    <aside className="w-[256px] xl:w-[272px] shrink-0 bg-hearth-sidebar border-l border-hearth-border flex flex-col h-full select-none">
       {/* Apple Segmented Control Tabs */}
       <div className="h-14 px-3 border-b border-hearth-border flex items-center shrink-0">
         <div className="apple-segmented flex items-center w-full gap-0.5">

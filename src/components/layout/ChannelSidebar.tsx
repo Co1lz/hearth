@@ -97,7 +97,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   ).length;
 
   return (
-    <aside className="w-[244px] shrink-0 bg-hearth-sidebar border-r border-hearth-border flex flex-col h-full select-none">
+    <aside className="w-[220px] lg:w-[238px] xl:w-[252px] shrink-0 bg-hearth-sidebar border-r border-hearth-border flex flex-col h-full select-none safe-top">
       {/* Header */}
       {activeServer ? (
         <div className="shrink-0 border-b border-hearth-border">

@@ -115,7 +115,7 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
   return (
     <div className="flex-1 flex flex-col bg-hearth-stage overflow-y-auto">
       {/* Apple Glass Top Header */}
-      <div className="h-14 px-5 border-b border-hearth-border apple-header flex items-center justify-between gap-3 shrink-0 sticky top-0 z-10">
+      <div className="h-14 px-3.5 sm:px-5 border-b border-hearth-border apple-header flex items-center justify-between gap-2 sm:gap-3 shrink-0 sticky top-0 z-10">
         <div>
           <h2 className="font-semibold text-[15px] tracking-[-0.015em]">Friends &amp; Chats</h2>
           <p className="text-[11px] text-hearth-muted hidden sm:block">
@@ -166,7 +166,7 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
         </div>
       </div>
 
-      <div className="p-5 max-w-4xl w-full mx-auto space-y-6">
+      <div className="p-3.5 sm:p-5 max-w-4xl w-full mx-auto space-y-5 sm:space-y-6">
         {/* Personal Friend Code Card */}
         <div className="rounded-[22px] p-4 sm:p-5 border border-hearth-border apple-glass flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">

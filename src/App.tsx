@@ -167,18 +167,18 @@ function WorkspaceShell() {
     <div
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
-      className="h-screen w-screen flex flex-col bg-hearth-stage text-hearth-text overflow-hidden"
+      className="urchat-app-shell flex flex-col bg-hearth-stage text-hearth-text overflow-hidden"
     >
       <MobileNav title={mobileTitle} subtitle={activeServer?.name || 'UrChat'} />
 
       <div className="flex-1 flex min-h-0 relative overflow-hidden">
         {mobileDrawer !== 'none' && (
-          <div onClick={() => setMobileDrawer('none')} className="lg:hidden fixed inset-0 bg-black/60 z-30" />
+          <div onClick={() => setMobileDrawer('none')} className="xl:hidden fixed inset-0 bg-black/60 backdrop-blur-[2px] z-30" />
         )}
 
-        {/* Left: Community Rail + Sidebar */}
+        {/* Left: Community Rail + Sidebar (permanently docked on tablets & desktops md+) */}
         <div
-          className={`flex h-full z-40 transition-transform duration-200 lg:static lg:translate-x-0 lg:visible lg:pointer-events-auto fixed inset-y-0 left-0 ${
+          className={`flex h-full max-w-[90vw] md:max-w-none z-40 transition-transform duration-200 md:static md:translate-x-0 md:visible md:pointer-events-auto fixed inset-y-0 left-0 ${
             mobileDrawer === 'left'
               ? 'translate-x-0 visible pointer-events-auto'
               : '-translate-x-full invisible pointer-events-none'
@@ -227,13 +227,13 @@ function WorkspaceShell() {
           )}
         </main>
 
-        {/* Right: Member & Safety Drawer */}
+        {/* Right: Member & Safety Drawer (docked on xl+, slide-over on smaller screens) */}
         <div
-          className={`h-full z-40 transition-transform duration-200 lg:static lg:translate-x-0 fixed inset-y-0 right-0 ${
+          className={`h-full max-w-[85vw] xl:max-w-none z-40 transition-transform duration-200 xl:static xl:translate-x-0 fixed inset-y-0 right-0 ${
             mobileDrawer === 'right'
               ? 'translate-x-0 flex'
               : showMemberDrawer
-              ? 'hidden lg:flex'
+              ? 'hidden xl:flex'
               : 'hidden'
           }`}
         >

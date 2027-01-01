@@ -296,8 +296,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
   return (
     <div
-      className={`px-4 pb-4 pt-1 shrink-0 transition ${
-        dragging ? 'ring-2 ring-hearth-accent bg-hearth-accentSoft/20 rounded-xl mx-2' : ''
+      className={`px-2.5 sm:px-4 safe-bottom pt-1 shrink-0 transition max-w-5xl mx-auto w-full ${
+        dragging ? 'ring-2 ring-hearth-accent bg-hearth-accentSoft/20 rounded-xl' : ''
       }`}
       onDragOver={(e) => {
         e.preventDefault();

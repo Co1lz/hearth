@@ -12,6 +12,21 @@ export type FontSizeId = 'sm' | 'md' | 'lg';
 
 export type CornerRadiusId = 'sharp' | 'apple' | 'pill';
 
+export type UiScaleId = 'compact' | 'auto' | 'large';
+
+export type AudioProfileId = 'studio' | 'music' | 'low-bandwidth';
+
+export interface AudioSettings {
+  profile: AudioProfileId;
+  inputDeviceId: string;
+  outputDeviceId: string;
+  inputGain: number; // 50..200 (%)
+  echoCancellation: boolean;
+  noiseSuppression: boolean;
+  autoGainControl: boolean;
+  voiceClarityEq: boolean;
+}
+
 export type PresenceStatus = 'online' | 'idle' | 'dnd' | 'offline';
 
 export type DataMode = 'local' | 'supabase';

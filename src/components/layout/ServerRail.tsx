@@ -28,7 +28,7 @@ export const ServerRail: React.FC<ServerRailProps> = ({
   return (
     <nav
       aria-label="Communities"
-      className="w-[68px] shrink-0 bg-hearth-rail border-r border-hearth-border flex flex-col items-center py-3 gap-2.5 select-none overflow-y-auto"
+      className="w-[58px] sm:w-[62px] xl:w-[68px] shrink-0 bg-hearth-rail border-r border-hearth-border flex flex-col items-center py-2.5 sm:py-3 gap-2 sm:gap-2.5 select-none overflow-y-auto safe-top safe-bottom"
     >
       {/* Home & DMs */}
       <div className="relative group">

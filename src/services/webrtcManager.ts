@@ -1,19 +1,68 @@
-// Multi-Peer WebRTC Manager: Voice, Video, 1080p/60fps Screen Share, STUN/TURN & P2P DataChannel
+// Multi-Peer WebRTC Manager: Studio-Grade Opus Audio, HD Video, 1080p/60fps Screen Share, STUN/TURN & P2P DataChannel
 
 import { registerSignalHandler, useAppStore } from '../store/useAppStore';
 import { useVoiceStore } from '../store/useVoiceStore';
 import { audioEngine } from './audioEngine';
 import { p2pFileTransfer } from './p2pFileTransfer';
-import type { SignalPacket, VoiceParticipant } from '../types';
+import type { AudioSettings, SignalPacket, VoiceParticipant } from '../types';
 
 const DEFAULT_STUN_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
 ];
 
-class HearthWebRTCManager {
+/**
+ * Enhances WebRTC SDP Opus fmtp line for crystal-clear high-bitrate voice or stereo hi-fi music:
+ * - Voice Studio: 128 kbps, 48kHz, in-band FEC, adaptive DTX
+ * - Hi-Fi Music: 256 kbps stereo, 48kHz, in-band FEC, no DTX
+ * - Low Bandwidth: 48 kbps, in-band FEC, DTX
+ */
+function tuneOpusSdp(sdp: string, settings: AudioSettings): string {
+  const lines = sdp.split('\r\n');
+  let opusPayload: string | null = null;
+  for (const line of lines) {
+    const m = line.match(/^a=rtpmap:(\d+)\s+opus\/48000\/2/i);
+    if (m) {
+      opusPayload = m[1];
+      break;
+    }
+  }
+  if (!opusPayload) return sdp;
+
+  const isMusic = settings.profile === 'music';
+  const isLow = settings.profile === 'low-bandwidth';
+  const bitrate = isMusic ? 256000 : isLow ? 48000 : 128000;
+  const params = [
+    'minptime=10',
+    'useinbandfec=1',
+    `maxaveragebitrate=${bitrate}`,
+    `usedtx=${isMusic ? 0 : 1}`,
+    ...(isMusic ? ['stereo=1', 'sprop-stereo=1'] : ['stereo=0']),
+  ].join(';');
+
+  const fmtpPrefix = `a=fmtp:${opusPayload} `;
+  let patched = false;
+  const out = lines.map((line) => {
+    if (line.startsWith(fmtpPrefix)) {
+      patched = true;
+      return `${fmtpPrefix}${params}`;
+    }
+    return line;
+  });
+
+  if (!patched) {
+    const rtpmapIdx = out.findIndex((l) => l.startsWith(`a=rtpmap:${opusPayload} `));
+    if (rtpmapIdx !== -1) {
+      out.splice(rtpmapIdx + 1, 0, `${fmtpPrefix}${params}`);
+    }
+  }
+  return out.join('\r\n');
+}
+
+class UrChatWebRTCManager {
   private peers = new Map<string, RTCPeerConnection>();
   private screenSenders = new Map<string, RTCRtpSender[]>();
+  private rawMicStream: MediaStream | null = null;
   private unsubSignal: (() => void) | null = null;
   private statsTimer: number | null = null;
   private initialized = false;
@@ -26,6 +75,10 @@ class HearthWebRTCManager {
       useVoiceStore.getState().setSpeakingLevel(userId, level);
     });
 
+    audioEngine.setMicTestLevelCallback((level) => {
+      useVoiceStore.getState().setMicTestLevel(level);
+    });
+
     p2pFileTransfer.setUpdateHandler((transfer) => {
       useVoiceStore.getState().upsertP2PTransfer(transfer);
     });
@@ -36,10 +89,155 @@ class HearthWebRTCManager {
   }
 
   destroy(): void {
+    this.stopMicTest();
     this.leaveVoice();
     this.unsubSignal?.();
     this.unsubSignal = null;
     this.initialized = false;
+  }
+
+  async refreshDevices(): Promise<void> {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const list = await navigator.mediaDevices.enumerateDevices();
+      const inputs = list
+        .filter((d) => d.kind === 'audioinput')
+        .map((d, idx) => ({
+          deviceId: d.deviceId,
+          label: d.label || `Microphone ${idx + 1}`,
+        }));
+      const outputs = list
+        .filter((d) => d.kind === 'audiooutput')
+        .map((d, idx) => ({
+          deviceId: d.deviceId,
+          label: d.label || `Speaker ${idx + 1}`,
+        }));
+      useVoiceStore.getState().setAvailableDevices(inputs, outputs);
+    } catch {
+      // ignore permission restrictions
+    }
+  }
+
+  private buildAudioConstraints(settings: AudioSettings): MediaTrackConstraints {
+    const isMusic = settings.profile === 'music';
+    return {
+      deviceId:
+        settings.inputDeviceId && settings.inputDeviceId !== 'default'
+          ? { exact: settings.inputDeviceId }
+          : undefined,
+      echoCancellation: isMusic ? false : settings.echoCancellation,
+      noiseSuppression: isMusic ? false : settings.noiseSuppression,
+      autoGainControl: isMusic ? false : settings.autoGainControl,
+      sampleRate: { ideal: 48000 },
+      sampleSize: { ideal: 16 },
+      channelCount: isMusic ? { ideal: 2 } : { ideal: 1 },
+    };
+  }
+
+  private async acquireRawMic(settings: AudioSettings): Promise<MediaStream | null> {
+    if (!navigator.mediaDevices?.getUserMedia) return null;
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: this.buildAudioConstraints(settings),
+        video: false,
+      });
+    } catch {
+      // Fallback without exact deviceId if selected device was unplugged
+      try {
+        return await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: settings.echoCancellation,
+            noiseSuppression: settings.noiseSuppression,
+            autoGainControl: settings.autoGainControl,
+          },
+          video: false,
+        });
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  async toggleMicTest(): Promise<boolean> {
+    this.init();
+    const vs = useVoiceStore.getState();
+    if (vs.micTestActive) {
+      this.stopMicTest();
+      return false;
+    }
+
+    const raw = await this.acquireRawMic(vs.audioSettings);
+    if (!raw) return false;
+
+    this.refreshDevices();
+    audioEngine.setControls({
+      noiseGateEnabled: vs.noiseGateEnabled,
+      noiseGateThreshold: vs.noiseGateThreshold,
+      inputGain: vs.audioSettings.inputGain,
+      voiceClarityEq: vs.audioSettings.voiceClarityEq,
+    });
+    await audioEngine.setOutputDevice(vs.audioSettings.outputDeviceId);
+    await audioEngine.startMicTest(raw);
+    vs.setMicTestActive(true);
+    return true;
+  }
+
+  stopMicTest(): void {
+    audioEngine.stopMicTest();
+    useVoiceStore.getState().setMicTestActive(false);
+  }
+
+  /**
+   * Hot-applies updated audio profile, microphone, DSP, or speaker device without dropping the call.
+   */
+  async applyAudioSettingsLive(): Promise<void> {
+    const vs = useVoiceStore.getState();
+    const s = vs.audioSettings;
+
+    audioEngine.setControls({
+      muted: vs.muted,
+      deafened: vs.deafened,
+      noiseGateEnabled: vs.noiseGateEnabled,
+      noiseGateThreshold: vs.noiseGateThreshold,
+      pttEnabled: vs.pttEnabled,
+      pttActive: vs.pttActive,
+      inputGain: s.inputGain,
+      voiceClarityEq: s.voiceClarityEq,
+    });
+    await audioEngine.setOutputDevice(s.outputDeviceId);
+
+    const myUserId = useAppStore.getState().currentUserId;
+    if (!vs.activeVoiceChannelId || !myUserId) return;
+
+    // Re-acquire mic with updated hardware constraints (echo cancel / stereo / deviceId)
+    const nextRaw = await this.acquireRawMic(s);
+    if (!nextRaw) return;
+
+    this.rawMicStream?.getTracks().forEach((t) => t.stop());
+    this.rawMicStream = nextRaw;
+
+    const processed = audioEngine.attachLocalStream(myUserId, nextRaw);
+    const audioTrack = processed?.getAudioTracks()[0] ?? nextRaw.getAudioTracks()[0];
+    const existingVideoTracks = vs.localStream?.getVideoTracks() ?? [];
+    const combined = new MediaStream([...(audioTrack ? [audioTrack] : []), ...existingVideoTracks]);
+    vs.setLocalStream(combined);
+
+    const targetBps = s.profile === 'music' ? 256_000 : s.profile === 'low-bandwidth' ? 48_000 : 128_000;
+    for (const [peerId, pc] of this.peers.entries()) {
+      const audioSender = pc.getSenders().find((snd) => snd.track?.kind === 'audio');
+      if (audioSender && audioTrack) {
+        try {
+          await audioSender.replaceTrack(audioTrack);
+          const params = audioSender.getParameters();
+          if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+          params.encodings[0].maxBitrate = targetBps;
+          await audioSender.setParameters(params);
+        } catch {
+          // ignore browser restrictions
+        }
+      }
+      await this.renegotiate(peerId, pc);
+    }
   }
 
   private getIceServers(): RTCIceServer[] {
@@ -57,6 +255,7 @@ class HearthWebRTCManager {
 
   async joinVoice(serverId: string, channelId: string): Promise<void> {
     this.init();
+    this.stopMicTest();
     const myUserId = useAppStore.getState().currentUserId;
     if (!myUserId) return;
 
@@ -66,28 +265,11 @@ class HearthWebRTCManager {
       this.leaveVoice();
     }
 
-    // Attempt microphone acquisition gracefully (allow listen-only if mic unavailable)
-    let localStream: MediaStream | null = null;
-    try {
-      if (navigator.mediaDevices?.getUserMedia) {
-        localStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-            sampleRate: 48000,
-          },
-          video: false,
-        });
-      }
-    } catch {
-      localStream = null;
-    }
-
     const vs = useVoiceStore.getState();
-    vs.setVoiceRoom(channelId, serverId);
-    vs.setLocalStream(localStream);
-    audioEngine.attachLocalStream(myUserId, localStream);
+    const rawStream = await this.acquireRawMic(vs.audioSettings);
+    this.rawMicStream = rawStream;
+    this.refreshDevices();
+
     audioEngine.setControls({
       muted: vs.muted,
       deafened: vs.deafened,
@@ -95,7 +277,16 @@ class HearthWebRTCManager {
       noiseGateThreshold: vs.noiseGateThreshold,
       pttEnabled: vs.pttEnabled,
       pttActive: vs.pttActive,
+      inputGain: vs.audioSettings.inputGain,
+      voiceClarityEq: vs.audioSettings.voiceClarityEq,
     });
+    await audioEngine.setOutputDevice(vs.audioSettings.outputDeviceId);
+
+    const processedStream = audioEngine.attachLocalStream(myUserId, rawStream);
+    const activeOutgoingStream = processedStream ?? rawStream;
+
+    vs.setVoiceRoom(channelId, serverId);
+    vs.setLocalStream(activeOutgoingStream);
 
     const myParticipant: VoiceParticipant = {
       userId: myUserId,
@@ -109,7 +300,6 @@ class HearthWebRTCManager {
     };
     vs.upsertParticipant(myParticipant);
 
-    // Announce join to all other tabs/peers via signaling bus
     useAppStore.getState().sendSignal({
       type: 'voice:join',
       from: myUserId,
@@ -139,6 +329,8 @@ class HearthWebRTCManager {
       this.statsTimer = null;
     }
 
+    this.rawMicStream?.getTracks().forEach((t) => t.stop());
+    this.rawMicStream = null;
     vs.localStream?.getTracks().forEach((t) => t.stop());
     vs.screenStream?.getTracks().forEach((t) => t.stop());
 
@@ -161,6 +353,17 @@ class HearthWebRTCManager {
   broadcastMyState(): void {
     const myUserId = useAppStore.getState().currentUserId;
     const vs = useVoiceStore.getState();
+    audioEngine.setControls({
+      muted: vs.muted,
+      deafened: vs.deafened,
+      noiseGateEnabled: vs.noiseGateEnabled,
+      noiseGateThreshold: vs.noiseGateThreshold,
+      pttEnabled: vs.pttEnabled,
+      pttActive: vs.pttActive,
+      inputGain: vs.audioSettings.inputGain,
+      voiceClarityEq: vs.audioSettings.voiceClarityEq,
+    });
+
     if (!myUserId || !vs.activeVoiceChannelId || !vs.activeServerId) return;
 
     const state: VoiceParticipant = {
@@ -174,14 +377,6 @@ class HearthWebRTCManager {
       joinedAt: vs.participants[myUserId]?.joinedAt || new Date().toISOString(),
     };
     vs.upsertParticipant(state);
-    audioEngine.setControls({
-      muted: vs.muted,
-      deafened: vs.deafened,
-      noiseGateEnabled: vs.noiseGateEnabled,
-      noiseGateThreshold: vs.noiseGateThreshold,
-      pttEnabled: vs.pttEnabled,
-      pttActive: vs.pttActive,
-    });
 
     useAppStore.getState().sendSignal({
       type: 'voice:state',
@@ -211,7 +406,9 @@ class HearthWebRTCManager {
         video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
       });
       const videoTrack = camStream.getVideoTracks()[0];
-      const baseStream = vs.localStream ? new MediaStream([...vs.localStream.getTracks(), videoTrack]) : camStream;
+      const baseStream = vs.localStream
+        ? new MediaStream([...vs.localStream.getTracks(), videoTrack])
+        : camStream;
       vs.setLocalStream(baseStream);
       vs.setCameraOn(true);
 
@@ -259,7 +456,6 @@ class HearthWebRTCManager {
       vs.setScreenSharing(true);
       vs.setPinnedScreenUserId(myUserId);
 
-      // Attach screen stream to all connected peers with high-bitrate 1080p60 encoding
       for (const [peerId, pc] of this.peers.entries()) {
         const senders: RTCRtpSender[] = [];
         for (const track of displayStream.getTracks()) {
@@ -270,11 +466,11 @@ class HearthWebRTCManager {
               if (!params.encodings || params.encodings.length === 0) {
                 params.encodings = [{}];
               }
-              params.encodings[0].maxBitrate = 8_000_000; // 8 Mbps unthrottled 1080p60!
+              params.encodings[0].maxBitrate = 8_000_000;
               params.encodings[0].maxFramerate = 60;
               await sender.setParameters(params);
             } catch {
-              // Some browsers restrict setParameters before negotiation
+              // ignore
             }
           }
           senders.push(sender);
@@ -326,10 +522,26 @@ class HearthWebRTCManager {
 
     const vs = useVoiceStore.getState();
     const myUserId = useAppStore.getState().currentUserId!;
+    const targetBps =
+      vs.audioSettings.profile === 'music'
+        ? 256_000
+        : vs.audioSettings.profile === 'low-bandwidth'
+        ? 48_000
+        : 128_000;
 
     if (vs.localStream) {
       for (const track of vs.localStream.getTracks()) {
-        pc.addTrack(track, vs.localStream);
+        const sender = pc.addTrack(track, vs.localStream);
+        if (track.kind === 'audio') {
+          try {
+            const params = sender.getParameters();
+            if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+            params.encodings[0].maxBitrate = targetBps;
+            sender.setParameters(params).catch(() => undefined);
+          } catch {
+            // ignore
+          }
+        }
       }
     }
     if (vs.screenStream) {
@@ -368,7 +580,6 @@ class HearthWebRTCManager {
       const current = useVoiceStore.getState();
       const existingRemote = current.remoteStreams[peerId];
 
-      // Distinguish second video stream (screen share) from primary camera/audio stream
       if (ev.track.kind === 'video' && existingRemote && existingRemote.id !== stream.id) {
         current.setRemoteScreenStream(peerId, stream);
         ev.track.onended = () => useVoiceStore.getState().setRemoteScreenStream(peerId, null);
@@ -408,13 +619,17 @@ class HearthWebRTCManager {
     if (!myUserId || !vs.activeVoiceChannelId) return;
     try {
       const offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
+      const tunedOffer: RTCSessionDescriptionInit = {
+        type: offer.type,
+        sdp: offer.sdp ? tuneOpusSdp(offer.sdp, vs.audioSettings) : offer.sdp,
+      };
+      await pc.setLocalDescription(tunedOffer);
       useAppStore.getState().sendSignal({
         type: 'rtc:offer',
         from: myUserId,
         to: peerId,
         channelId: vs.activeVoiceChannelId,
-        payload: offer,
+        payload: tunedOffer,
       });
     } catch {
       // ignore glare
@@ -431,7 +646,6 @@ class HearthWebRTCManager {
       const p = packet.payload as VoiceParticipant | undefined;
       if (p) vs.upsertParticipant(p);
 
-      // If we are in the same voice channel, announce back & initiate WebRTC connection
       if (vs.activeVoiceChannelId && packet.channelId === vs.activeVoiceChannelId) {
         this.broadcastMyState();
         const pc = this.createPeerConnection(packet.from, true);
@@ -466,16 +680,20 @@ class HearthWebRTCManager {
       try {
         await pc.setRemoteDescription(new RTCSessionDescription(packet.payload as RTCSessionDescriptionInit));
         const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
+        const tunedAnswer: RTCSessionDescriptionInit = {
+          type: answer.type,
+          sdp: answer.sdp ? tuneOpusSdp(answer.sdp, vs.audioSettings) : answer.sdp,
+        };
+        await pc.setLocalDescription(tunedAnswer);
         useAppStore.getState().sendSignal({
           type: 'rtc:answer',
           from: myUserId,
           to: packet.from,
           channelId: vs.activeVoiceChannelId,
-          payload: answer,
+          payload: tunedAnswer,
         });
       } catch (err) {
-        console.warn('[HEARTH WebRTC] Failed to handle offer:', err);
+        console.warn('[UrChat WebRTC] Failed to handle offer:', err);
       }
     } else if (packet.type === 'rtc:answer') {
       const pc = this.peers.get(packet.from);
@@ -501,16 +719,17 @@ class HearthWebRTCManager {
   private startStatsLoop(): void {
     if (this.statsTimer) window.clearInterval(this.statsTimer);
     this.statsTimer = window.setInterval(async () => {
+      const vs = useVoiceStore.getState();
       const firstPc = this.peers.values().next().value as RTCPeerConnection | undefined;
       if (!firstPc) {
-        useVoiceStore.getState().setPingMs(12);
+        vs.setPingMs(12);
         return;
       }
       try {
         const stats = await firstPc.getStats();
         stats.forEach((report) => {
           if (report.type === 'candidate-pair' && report.state === 'succeeded' && report.currentRoundTripTime) {
-            useVoiceStore.getState().setPingMs(Math.max(1, Math.round(report.currentRoundTripTime * 1000)));
+            vs.setPingMs(Math.max(1, Math.round(report.currentRoundTripTime * 1000)));
           }
         });
       } catch {
@@ -520,4 +739,4 @@ class HearthWebRTCManager {
   }
 }
 
-export const webrtcManager = new HearthWebRTCManager();
+export const webrtcManager = new UrChatWebRTCManager();

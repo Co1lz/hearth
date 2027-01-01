@@ -14,15 +14,18 @@ import {
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useVoiceStore } from '../../store/useVoiceStore';
+import { webrtcManager } from '../../services/webrtcManager';
 import { Avatar } from '../common/Avatar';
 import { AppleSwitch } from '../common/AppleSwitch';
 import type {
+  AudioProfileId,
   BubbleStyleId,
   CornerRadiusId,
   DensityId,
   FontFamilyId,
   FontSizeId,
   ThemeId,
+  UiScaleId,
   WallpaperId,
 } from '../../types';
 
@@ -72,6 +75,18 @@ const CORNER_RADII: { id: CornerRadiusId; label: string }[] = [
   { id: 'pill', label: 'Soft' },
 ];
 
+const UI_SCALES: { id: UiScaleId; label: string }[] = [
+  { id: 'compact', label: 'Compact' },
+  { id: 'auto', label: 'Auto Fit' },
+  { id: 'large', label: 'Large' },
+];
+
+const AUDIO_PROFILES: { id: AudioProfileId; label: string; spec: string; desc: string }[] = [
+  { id: 'studio', label: 'Voice Studio', spec: '128 kbps • DSP', desc: 'Rumble cut, vocal clarity EQ & leveling' },
+  { id: 'music', label: 'Hi-Fi Stereo', spec: '256 kbps • Stereo', desc: 'Uncompressed raw stereo for music & podcasts' },
+  { id: 'low-bandwidth', label: 'Eco Voice', spec: '48 kbps • Low Data', desc: 'Crystal speech on weak mobile networks' },
+];
+
 const BANNER_PRESETS = [
   'linear-gradient(125deg, #38bdf8, #0a84ff, #5e5ce6)',
   'linear-gradient(125deg, #ff9f0a, #ff375f, #bf5af2)',
@@ -97,6 +112,7 @@ export const UserSettingsModal: React.FC = () => {
   const fontFamily = useUIStore((s) => s.fontFamily);
   const fontSize = useUIStore((s) => s.fontSize);
   const cornerRadius = useUIStore((s) => s.cornerRadius);
+  const uiScale = useUIStore((s) => s.uiScale);
   const reducedMotion = useUIStore((s) => s.reducedMotion);
 
   const setTheme = useUIStore((s) => s.setTheme);
@@ -108,6 +124,7 @@ export const UserSettingsModal: React.FC = () => {
   const setFontFamily = useUIStore((s) => s.setFontFamily);
   const setFontSize = useUIStore((s) => s.setFontSize);
   const setCornerRadius = useUIStore((s) => s.setCornerRadius);
+  const setUiScale = useUIStore((s) => s.setUiScale);
   const setReducedMotion = useUIStore((s) => s.setReducedMotion);
   const resetAppearance = useUIStore((s) => s.resetAppearance);
   const closeModal = useUIStore((s) => s.closeModal);
@@ -121,6 +138,13 @@ export const UserSettingsModal: React.FC = () => {
   const setPttConfig = useVoiceStore((s) => s.setPttConfig);
   const turnConfig = useVoiceStore((s) => s.turnConfig);
   const setTurnConfig = useVoiceStore((s) => s.setTurnConfig);
+  const audioSettings = useVoiceStore((s) => s.audioSettings);
+  const updateAudioSettings = useVoiceStore((s) => s.updateAudioSettings);
+  const applyAudioProfile = useVoiceStore((s) => s.applyAudioProfile);
+  const micTestActive = useVoiceStore((s) => s.micTestActive);
+  const micTestLevel = useVoiceStore((s) => s.micTestLevel);
+  const availableInputs = useVoiceStore((s) => s.availableInputs);
+  const availableOutputs = useVoiceStore((s) => s.availableOutputs);
 
   const me = currentUserId ? users[currentUserId] : undefined;
 
@@ -146,6 +170,20 @@ export const UserSettingsModal: React.FC = () => {
     setBannerStyle(me.bannerStyle || BANNER_PRESETS[0]);
     setBannerAnimated(Boolean(me.bannerAnimated));
   }, [currentUserId, me?.id]);
+
+  useEffect(() => {
+    if (tab === 'voice') {
+      webrtcManager.refreshDevices();
+    } else if (micTestActive) {
+      webrtcManager.stopMicTest();
+    }
+  }, [tab, micTestActive]);
+
+  useEffect(() => {
+    return () => {
+      webrtcManager.stopMicTest();
+    };
+  }, []);
 
   if (!me) return null;
 
@@ -214,7 +252,7 @@ export const UserSettingsModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-3xl max-h-[88vh] apple-modal flex flex-col overflow-hidden animate-fade-in"
+        className="w-full max-w-3xl max-h-[92dvh] sm:max-h-[88vh] apple-modal flex flex-col overflow-hidden animate-fade-in"
       >
         <div className="px-6 py-4 border-b border-hearth-border flex items-center justify-between shrink-0">
           <div className="font-semibold text-[15px] tracking-[-0.015em] flex items-center gap-2">
@@ -551,6 +589,28 @@ export const UserSettingsModal: React.FC = () => {
                     </div>
                   </div>
 
+                  <div className="space-y-1.5 pt-2 border-t border-hearth-border">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted block">
+                      Interface Size (Responsive Scale)
+                    </span>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {UI_SCALES.map((sc) => (
+                        <button
+                          key={sc.id}
+                          type="button"
+                          onClick={() => setUiScale(sc.id)}
+                          className={`py-1.5 rounded-xl border text-xs apple-press ${
+                            uiScale === sc.id
+                              ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
+                              : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
+                          }`}
+                        >
+                          {sc.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="space-y-2.5 pt-2 border-t border-hearth-border">
                     <div className="flex items-center justify-between text-xs">
                       <span>Audio FX Playback</span>
@@ -715,18 +775,217 @@ export const UserSettingsModal: React.FC = () => {
             )}
 
             {tab === 'voice' && (
-              <div className="space-y-5">
+              <div className="space-y-4">
+                {/* Audio Quality Profile */}
+                <div className="space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                    Call Audio Quality Profile (Opus 48 kHz)
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {AUDIO_PROFILES.map((prof) => {
+                      const active = audioSettings.profile === prof.id;
+                      return (
+                        <button
+                          key={prof.id}
+                          type="button"
+                          onClick={async () => {
+                            applyAudioProfile(prof.id);
+                            await webrtcManager.applyAudioSettingsLive();
+                            showToast(`Audio profile set to ${prof.label} (${prof.spec})`, 'success');
+                          }}
+                          className={`p-3 rounded-2xl border text-left space-y-1 apple-press ${
+                            active
+                              ? 'border-hearth-accent bg-hearth-accentSoft ring-1 ring-hearth-accent/30'
+                              : 'border-hearth-border bg-hearth-input hover:bg-hearth-hover'
+                          }`}
+                        >
+                          <div className="text-xs font-semibold">{prof.label}</div>
+                          <div className="text-[10px] font-mono text-hearth-accent font-semibold">
+                            {prof.spec}
+                          </div>
+                          <div className="text-[10px] text-hearth-muted leading-snug">{prof.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Microphone & Speaker + Live Mic Test */}
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-hearth-muted">Microphone Input</label>
+                      <select
+                        value={audioSettings.inputDeviceId}
+                        onChange={async (e) => {
+                          updateAudioSettings({ inputDeviceId: e.target.value });
+                          await webrtcManager.applyAudioSettingsLive();
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                      >
+                        <option value="default">System Default Microphone</option>
+                        {availableInputs.map((d) => (
+                          <option key={d.deviceId} value={d.deviceId}>
+                            {d.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-[11px] font-medium text-hearth-muted">Speaker / Headphones</label>
+                      <select
+                        value={audioSettings.outputDeviceId}
+                        onChange={async (e) => {
+                          updateAudioSettings({ outputDeviceId: e.target.value });
+                          await webrtcManager.applyAudioSettingsLive();
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                      >
+                        <option value="default">System Default Output</option>
+                        {availableOutputs.map((d) => (
+                          <option key={d.deviceId} value={d.deviceId}>
+                            {d.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Input Gain */}
+                  <div className="space-y-1">
+                    <div className="flex justify-between text-[11px] text-hearth-muted">
+                      <span>Microphone Input Gain</span>
+                      <span className="font-mono font-semibold text-hearth-text">
+                        {audioSettings.inputGain}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={50}
+                      max={200}
+                      step={5}
+                      value={audioSettings.inputGain}
+                      onChange={(e) => {
+                        updateAudioSettings({ inputGain: Number(e.target.value) });
+                        webrtcManager.broadcastMyState();
+                      }}
+                      className="w-full accent-[#0a84ff]"
+                    />
+                  </div>
+
+                  {/* Live Mic Test Loopback + Level Meter */}
+                  <div className="pt-2 border-t border-hearth-border space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-semibold">Live Studio Mic Check</div>
+                        <div className="text-[11px] text-hearth-muted">
+                          Hear your processed voice &amp; tune the noise gate line below.
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const started = await webrtcManager.toggleMicTest();
+                          if (!started && !micTestActive) {
+                            showToast('Could not access microphone for test.', 'danger');
+                          }
+                        }}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold shrink-0 apple-press ${
+                          micTestActive
+                            ? 'bg-[#ff453a] text-white'
+                            : 'bg-hearth-accent hover:bg-hearth-accentHover text-white'
+                        }`}
+                      >
+                        {micTestActive ? 'Stop Test' : 'Test Mic'}
+                      </button>
+                    </div>
+                    <div className="h-3 rounded-full bg-hearth-elevated border border-hearth-border overflow-hidden relative">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#30d158] via-[#ffd60a] to-[#ff453a] transition-all duration-75"
+                        style={{ width: `${Math.min(100, Math.round(micTestLevel * 100))}%` }}
+                      />
+                      {noiseGateEnabled && (
+                        <div
+                          title="Noise Gate Threshold"
+                          className="absolute inset-y-0 w-0.5 bg-white shadow"
+                          style={{ left: `${Math.min(98, Math.round(noiseGateThreshold * 100))}%` }}
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Studio DSP Switches */}
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                    Studio Vocal Processing
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <div>
+                      <div className="font-medium">Vocal Clarity EQ &amp; Rumble Filter</div>
+                      <div className="text-[11px] text-hearth-muted">
+                        Cuts 85 Hz desk/fan rumble + boosts vocal presence &amp; leveling.
+                      </div>
+                    </div>
+                    <AppleSwitch
+                      checked={audioSettings.voiceClarityEq}
+                      onChange={async (v) => {
+                        updateAudioSettings({ voiceClarityEq: v });
+                        await webrtcManager.applyAudioSettingsLive();
+                      }}
+                      ariaLabel="Toggle Vocal Clarity EQ"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span>Hardware Echo Cancellation</span>
+                    <AppleSwitch
+                      checked={audioSettings.echoCancellation}
+                      onChange={async (v) => {
+                        updateAudioSettings({ echoCancellation: v });
+                        await webrtcManager.applyAudioSettingsLive();
+                      }}
+                      ariaLabel="Toggle Echo Cancellation"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span>Background Noise Suppression</span>
+                    <AppleSwitch
+                      checked={audioSettings.noiseSuppression}
+                      onChange={async (v) => {
+                        updateAudioSettings({ noiseSuppression: v });
+                        await webrtcManager.applyAudioSettingsLive();
+                      }}
+                      ariaLabel="Toggle Noise Suppression"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <span>Auto Gain Leveling</span>
+                    <AppleSwitch
+                      checked={audioSettings.autoGainControl}
+                      onChange={async (v) => {
+                        updateAudioSettings({ autoGainControl: v });
+                        await webrtcManager.applyAudioSettingsLive();
+                      }}
+                      ariaLabel="Toggle Auto Gain Control"
+                    />
+                  </div>
+                </div>
+
+                {/* Smooth Hysteresis Noise Gate */}
                 <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-semibold">Voice Noise Gate</div>
+                      <div className="text-xs font-semibold">Smooth Noise Gate (Zero-Click)</div>
                       <div className="text-[11px] text-hearth-muted">
-                        Suppresses background keyboard &amp; fan noise below threshold.
+                        280ms hold &amp; soft fade prevents choppy word endings while blocking fan noise.
                       </div>
                     </div>
                     <AppleSwitch
                       checked={noiseGateEnabled}
-                      onChange={(v) => setNoiseGate(v)}
+                      onChange={(v) => {
+                        setNoiseGate(v);
+                        webrtcManager.broadcastMyState();
+                      }}
                       ariaLabel="Toggle Noise Gate"
                     />
                   </div>
@@ -741,7 +1000,10 @@ export const UserSettingsModal: React.FC = () => {
                       max={0.25}
                       step={0.01}
                       value={noiseGateThreshold}
-                      onChange={(e) => setNoiseGate(noiseGateEnabled, Number(e.target.value))}
+                      onChange={(e) => {
+                        setNoiseGate(noiseGateEnabled, Number(e.target.value));
+                        webrtcManager.broadcastMyState();
+                      }}
                       className="w-full accent-[#0a84ff]"
                     />
                   </div>
