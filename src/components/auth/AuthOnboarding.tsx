@@ -388,6 +388,7 @@ export const AuthOnboarding: React.FC = () => {
                     id: 'preview',
                     username,
                     displayName,
+                    friendCode: 'UC-NEW0-0001',
                     avatarUrl,
                     avatarAnimated,
                     bannerStyle,

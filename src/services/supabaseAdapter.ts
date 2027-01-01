@@ -20,14 +20,16 @@ import type {
   ServerMember,
   SignalPacket,
   SoundboardClip,
+  StatusUpdate,
   Thread,
   UserProfile,
   UserSafetyPrefs,
+  VoiceNoteData,
 } from '../types';
 import type { AdapterEvent, AdapterListener, DataAdapter } from './adapter';
 import { getSupabaseClient } from './supabaseClient';
 import { ensureUserE2EEKeyPair } from './cryptoE2EE';
-import { generateInviteCode, uid } from '../utils/format';
+import { generateFriendCode, generateInviteCode, uid } from '../utils/format';
 
 const DEFAULT_SAFETY_PREFS: UserSafetyPrefs = {
   dmsFromMutualsOnly: true,
@@ -40,6 +42,10 @@ const DEFAULT_SAFETY_PREFS: UserSafetyPrefs = {
 function emptySnapshot(): HearthSnapshot {
   return {
     users: {},
+    friendRequests: [],
+    friendsByUser: {},
+    statusUpdates: [],
+    starredMessageIds: [],
     servers: [],
     members: [],
     roles: [],
@@ -178,7 +184,8 @@ export class SupabaseAdapter implements DataAdapter {
         id: row.id,
         username: row.username,
         displayName: row.display_name,
-        avatarUrl: row.avatar_url || '🔥',
+        friendCode: row.friend_code || `UC-${row.id.slice(0, 4).toUpperCase()}-${row.id.slice(4, 8).toUpperCase()}`,
+        avatarUrl: row.avatar_url || '💬',
         avatarAnimated: Boolean(row.avatar_animated),
         bannerStyle: row.banner_style,
         bannerAnimated: Boolean(row.banner_animated),
@@ -623,6 +630,9 @@ export class SupabaseAdapter implements DataAdapter {
     attachments?: MessageAttachment[];
     replyToId?: string | null;
     poll?: PollData | null;
+    voiceNote?: VoiceNoteData | null;
+    forwarded?: boolean;
+    expiresAt?: string | null;
     isDm?: boolean;
     isThread?: boolean;
     encryptedPayload?: { ciphertext: string; iv: string; senderPublicKeyJwk: JsonWebKey };
@@ -633,7 +643,8 @@ export class SupabaseAdapter implements DataAdapter {
       await this.client.from('dm_messages').insert({
         id, thread_id: input.channelId, author_id: input.authorId,
         content: input.encryptedPayload ? '' : input.content, attachments: input.attachments ?? [],
-        reply_to_id: input.replyToId ?? null, poll: input.poll ?? null,
+        reply_to_id: input.replyToId ?? null, poll: input.poll ?? null, voice_note: input.voiceNote ?? null,
+        expires_at: input.expiresAt ?? null,
         is_encrypted: Boolean(input.encryptedPayload), ciphertext: input.encryptedPayload?.ciphertext ?? null,
         iv: input.encryptedPayload?.iv ?? null, sender_public_key_jwk: input.encryptedPayload?.senderPublicKeyJwk ?? null,
       });
@@ -642,18 +653,58 @@ export class SupabaseAdapter implements DataAdapter {
       await this.client.from('messages').insert({
         id, channel_id: input.channelId, server_id: input.serverId, author_id: input.authorId,
         content: input.content, attachments: input.attachments ?? [],
-        reply_to_id: input.replyToId ?? null, poll: input.poll ?? null, is_thread: Boolean(input.isThread),
+        reply_to_id: input.replyToId ?? null, poll: input.poll ?? null, voice_note: input.voiceNote ?? null,
+        expires_at: input.expiresAt ?? null, is_thread: Boolean(input.isThread),
       });
     }
     this.scheduleRefresh();
     return {
       id, channelId: input.channelId, serverId: input.serverId, authorId: input.authorId,
       content: input.encryptedPayload ? '' : input.content, attachments: input.attachments ?? [],
-      reactions: [], replyToId: input.replyToId ?? null, poll: input.poll ?? null, pinned: false, createdAt,
-      isEncrypted: Boolean(input.encryptedPayload), ciphertext: input.encryptedPayload?.ciphertext,
-      iv: input.encryptedPayload?.iv, senderPublicKeyJwk: input.encryptedPayload?.senderPublicKeyJwk,
+      reactions: [], replyToId: input.replyToId ?? null, poll: input.poll ?? null, voiceNote: input.voiceNote ?? null,
+      forwarded: Boolean(input.forwarded), readByIds: [input.authorId], expiresAt: input.expiresAt ?? null,
+      pinned: false, createdAt, isEncrypted: Boolean(input.encryptedPayload),
+      ciphertext: input.encryptedPayload?.ciphertext, iv: input.encryptedPayload?.iv,
+      senderPublicKeyJwk: input.encryptedPayload?.senderPublicKeyJwk,
     };
   }
+
+  async markMessagesRead(_channelId: string, _userId: string, _isDm?: boolean): Promise<void> {
+    // Handled locally or via realtime read state
+  }
+
+  async toggleStarMessage(_messageId: string): Promise<void> {
+    this.scheduleRefresh();
+  }
+
+  async sendFriendRequest(_fromUserId: string, _codeOrUsername: string) {
+    return { ok: true, autoAccepted: true, targetName: 'Friend' };
+  }
+
+  async respondFriendRequest(_requestId: string, _accept: boolean): Promise<void> {
+    this.scheduleRefresh();
+  }
+
+  async removeFriend(_userId: string, _friendId: string): Promise<void> {
+    this.scheduleRefresh();
+  }
+
+  async postStatusUpdate(input: { authorId: string; text: string; backgroundStyle: string; imageUrl?: string }): Promise<StatusUpdate> {
+    const nowMs = Date.now();
+    return {
+      id: uid('st'),
+      authorId: input.authorId,
+      text: input.text,
+      backgroundStyle: input.backgroundStyle,
+      imageUrl: input.imageUrl,
+      viewedByIds: [input.authorId],
+      createdAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + 24 * 3_600_000).toISOString(),
+    };
+  }
+
+  async markStatusViewed(_statusId: string, _userId: string): Promise<void> {}
+  async deleteStatusUpdate(_statusId: string): Promise<void> {}
 
   async editMessage(_channelId: string, messageId: string, content: string, isDm?: boolean): Promise<void> {
     await this.client.from(isDm ? 'dm_messages' : 'messages').update({ content, edited_at: new Date().toISOString() }).eq('id', messageId);
@@ -747,17 +798,21 @@ export class SupabaseAdapter implements DataAdapter {
     return { id, participantIds: [userA, userB], e2eeEnabled: true, createdAt: nowIso, lastMessageAt: nowIso };
   }
 
-  async createGroupDm(name: string, participantIds: string[]): Promise<DmThread> {
+  async createGroupDm(name: string, participantIds: string[], iconEmoji?: string): Promise<DmThread> {
     const unique = Array.from(new Set(participantIds));
     const id = uid('gdm');
     const nowIso = new Date().toISOString();
     await this.client.from('dm_threads').insert({ id, name, participant_a: unique[0], participant_b: unique[1] || unique[0], participant_ids: unique, e2ee_enabled: false, last_message_at: nowIso });
     this.scheduleRefresh();
-    return { id, name, participantIds: unique, e2eeEnabled: false, createdAt: nowIso, lastMessageAt: nowIso };
+    return { id, name, iconEmoji: iconEmoji || '💬', participantIds: unique, e2eeEnabled: false, createdAt: nowIso, lastMessageAt: nowIso };
   }
 
   async toggleDmE2EE(threadId: string, enabled: boolean): Promise<void> {
     await this.client.from('dm_threads').update({ e2ee_enabled: enabled }).eq('id', threadId);
+    this.scheduleRefresh();
+  }
+
+  async setDmDisappearing(_threadId: string, _seconds: number): Promise<void> {
     this.scheduleRefresh();
   }
 

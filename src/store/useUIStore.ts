@@ -13,7 +13,14 @@ export type ActiveModal =
   | 'connect-live'
   | 'e2ee-verify'
   | 'quick-switcher'
-  | 'create-group-dm';
+  | 'create-group-dm'
+  | 'starred-messages';
+
+export interface ForwardDraft {
+  content: string;
+  attachments: import('../types').MessageAttachment[];
+  voiceNote?: import('../types').VoiceNoteData | null;
+}
 
 export interface ReportDraft {
   serverId: string;
@@ -39,6 +46,7 @@ interface UIState {
   pendingExternalUrl: string | null;
   profilePopoverUserId: string | null;
   reportDraft: ReportDraft | null;
+  forwardDraft: ForwardDraft | null;
   toastMessage: { text: string; tone: 'info' | 'success' | 'danger' } | null;
 
   setTheme: (theme: ThemeId) => void;
@@ -58,6 +66,7 @@ interface UIState {
   setPendingExternalUrl: (url: string | null) => void;
   setProfilePopoverUserId: (userId: string | null) => void;
   setReportDraft: (draft: ReportDraft | null) => void;
+  setForwardDraft: (draft: ForwardDraft | null) => void;
   showToast: (text: string, tone?: 'info' | 'success' | 'danger') => void;
   hydrateTheme: () => void;
 }
@@ -111,6 +120,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   pendingExternalUrl: null,
   profilePopoverUserId: null,
   reportDraft: null,
+  forwardDraft: null,
   toastMessage: null,
 
   setTheme: (theme) => {
@@ -166,6 +176,7 @@ export const useUIStore = create<UIState>((set, get) => ({
   setPendingExternalUrl: (pendingExternalUrl) => set({ pendingExternalUrl }),
   setProfilePopoverUserId: (profilePopoverUserId) => set({ profilePopoverUserId }),
   setReportDraft: (reportDraft) => set({ reportDraft }),
+  setForwardDraft: (forwardDraft) => set({ forwardDraft }),
 
   showToast: (text, tone = 'info') => {
     if (toastTimer) window.clearTimeout(toastTimer);

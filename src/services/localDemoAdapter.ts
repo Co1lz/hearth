@@ -6,6 +6,7 @@ import type {
   CustomEmoji,
   DmThread,
   ForumPost,
+  FriendRequest,
   HearthSnapshot,
   Invite,
   Message,
@@ -16,18 +17,20 @@ import type {
   Server,
   SignalPacket,
   SoundboardClip,
+  StatusUpdate,
   Thread,
   UserProfile,
   UserSafetyPrefs,
+  VoiceNoteData,
 } from '../types';
 import type { AdapterEvent, AdapterListener, DataAdapter } from './adapter';
 import { createSeedSnapshot, DEFAULT_SOUNDBOARD } from './seedData';
 import { ensureUserE2EEKeyPair } from './cryptoE2EE';
-import { generateInviteCode, uid } from '../utils/format';
+import { generateFriendCode, generateInviteCode, uid } from '../utils/format';
 
-const STORAGE_KEY = 'urchat_sandbox_snapshot_v1';
-const USER_SESSION_KEY = 'urchat_active_user_v1';
-const CHANNEL_NAME = 'urchat_sync_v1';
+const STORAGE_KEY = 'urchat_sandbox_snapshot_v2';
+const USER_SESSION_KEY = 'urchat_active_user_v2';
+const CHANNEL_NAME = 'urchat_sync_v2';
 
 export class LocalDemoAdapter implements DataAdapter {
   readonly mode = 'local' as const;
@@ -148,10 +151,12 @@ export class LocalDemoAdapter implements DataAdapter {
 
     const userId = uid('usr');
     const { publicKeyJwk } = await ensureUserE2EEKeyPair(userId);
+    const nowIso = new Date().toISOString();
     const profile: UserProfile = {
       id: userId,
       username: clean,
       displayName: input.displayName.trim(),
+      friendCode: generateFriendCode(),
       email: input.email?.trim() || undefined,
       avatarUrl: input.avatarUrl || '🦊',
       avatarAnimated: input.avatarAnimated,
@@ -159,52 +164,15 @@ export class LocalDemoAdapter implements DataAdapter {
       bannerAnimated: input.bannerAnimated,
       bio: input.bio,
       status: 'online',
+      lastSeenAt: nowIso,
       customStatus: input.customStatus || 'Online on UrChat',
       accentColor: input.accentColor,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
       publicKeyJwk,
     };
 
     this.snapshot.users[userId] = profile;
-
-    // Auto-join seeded communities so new users can explore chat, voice, forums & mod tools right away
-    const nowIso = new Date().toISOString();
-    for (const srv of this.snapshot.servers) {
-      const founderRole = this.snapshot.roles.find(
-        (r) => r.serverId === srv.id && r.permissions.includes('admin')
-      );
-      this.snapshot.members.push({
-        serverId: srv.id,
-        userId,
-        roleIds: founderRole ? [founderRole.id] : [],
-        joinedAt: nowIso,
-      });
-    }
-
-    // Add Maya & Kai as friends and create a welcome E2EE DM thread
-    this.snapshot.safetyPrefs.friendIds = Array.from(
-      new Set([...this.snapshot.safetyPrefs.friendIds, 'usr_maya', 'usr_kai'])
-    );
-    const dmId = uid('dm');
-    this.snapshot.dmThreads.unshift({
-      id: dmId,
-      participantIds: [userId, 'usr_maya'],
-      e2eeEnabled: true,
-      createdAt: nowIso,
-      lastMessageAt: nowIso,
-    });
-    this.snapshot.dmMessagesByThread[dmId] = [
-      {
-        id: uid('dmsg'),
-        channelId: dmId,
-        authorId: 'usr_maya',
-        content: `Welcome to **UrChat**, ${profile.displayName}! End-to-end encryption is ready whenever you want to chat privately.`,
-        attachments: [],
-        reactions: [{ emoji: '👋', userIds: ['usr_maya'] }],
-        pinned: false,
-        createdAt: nowIso,
-      },
-    ];
+    this.snapshot.friendsByUser[userId] = [];
 
     this.currentUserId = userId;
     sessionStorage.setItem(USER_SESSION_KEY, userId);
@@ -549,10 +517,22 @@ export class LocalDemoAdapter implements DataAdapter {
     attachments?: MessageAttachment[];
     replyToId?: string | null;
     poll?: PollData | null;
+    voiceNote?: VoiceNoteData | null;
+    forwarded?: boolean;
+    expiresAt?: string | null;
     isDm?: boolean;
     isThread?: boolean;
     encryptedPayload?: { ciphertext: string; iv: string; senderPublicKeyJwk: JsonWebKey };
   }): Promise<Message> {
+    const nowIso = new Date().toISOString();
+    let computedExpiresAt = input.expiresAt ?? null;
+    if (input.isDm && !computedExpiresAt) {
+      const dm = this.snapshot.dmThreads.find((t) => t.id === input.channelId);
+      if (dm?.disappearingSeconds && dm.disappearingSeconds > 0) {
+        computedExpiresAt = new Date(Date.now() + dm.disappearingSeconds * 1000).toISOString();
+      }
+    }
+
     const message: Message = {
       id: uid('msg'),
       channelId: input.channelId,
@@ -563,13 +543,21 @@ export class LocalDemoAdapter implements DataAdapter {
       reactions: [],
       replyToId: input.replyToId ?? null,
       poll: input.poll ?? null,
+      voiceNote: input.voiceNote ?? null,
+      forwarded: Boolean(input.forwarded),
+      readByIds: [input.authorId],
+      expiresAt: computedExpiresAt,
       pinned: false,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
       isEncrypted: Boolean(input.encryptedPayload),
       ciphertext: input.encryptedPayload?.ciphertext,
       iv: input.encryptedPayload?.iv,
       senderPublicKeyJwk: input.encryptedPayload?.senderPublicKeyJwk,
     };
+
+    if (this.snapshot.users[input.authorId]) {
+      this.snapshot.users[input.authorId].lastSeenAt = nowIso;
+    }
 
     if (input.isThread) {
       const list = this.snapshot.messagesByThread[input.channelId] ?? [];
@@ -586,6 +574,30 @@ export class LocalDemoAdapter implements DataAdapter {
 
     this.persistAndBroadcast();
     return message;
+  }
+
+  async markMessagesRead(channelId: string, userId: string, isDm?: boolean): Promise<void> {
+    const map = isDm ? this.snapshot.dmMessagesByThread : this.snapshot.messagesByChannel;
+    const list = map[channelId];
+    if (!list) return;
+    let changed = false;
+    map[channelId] = list.map((m) => {
+      const readers = m.readByIds ?? [m.authorId];
+      if (!readers.includes(userId)) {
+        changed = true;
+        return { ...m, readByIds: [...readers, userId] };
+      }
+      return m;
+    });
+    if (changed) this.persistAndBroadcast();
+  }
+
+  async toggleStarMessage(messageId: string): Promise<void> {
+    const list = this.snapshot.starredMessageIds ?? [];
+    this.snapshot.starredMessageIds = list.includes(messageId)
+      ? list.filter((id) => id !== messageId)
+      : [messageId, ...list];
+    this.persistAndBroadcast();
   }
 
   private getMap(isDm?: boolean, isThread?: boolean): Record<string, Message[]> {
@@ -745,6 +757,139 @@ export class LocalDemoAdapter implements DataAdapter {
     this.persistAndBroadcast();
   }
 
+  async sendFriendRequest(
+    fromUserId: string,
+    codeOrUsername: string
+  ): Promise<{ ok: boolean; autoAccepted?: boolean; targetName?: string; error?: string }> {
+    const raw = codeOrUsername.trim();
+    const cleanHandle = raw.toLowerCase().replace(/^@+/, '');
+    const cleanCode = raw.toUpperCase().replace(/\s+/g, '');
+
+    const target = Object.values(this.snapshot.users).find(
+      (u) =>
+        !u.isBot &&
+        (u.friendCode.toUpperCase() === cleanCode ||
+          u.friendCode.replace(/-/g, '').toUpperCase() === cleanCode.replace(/-/g, '') ||
+          u.username.toLowerCase() === cleanHandle)
+    );
+    if (!target) {
+      return { ok: false, error: 'No user found with that Friend Code or username.' };
+    }
+    if (target.id === fromUserId) {
+      return { ok: false, error: 'That is your own Friend Code!' };
+    }
+
+    const myFriends = this.snapshot.friendsByUser[fromUserId] ?? [];
+    if (myFriends.includes(target.id)) {
+      return { ok: false, error: `You are already friends with ${target.displayName}.` };
+    }
+
+    // Check if they already sent us a request -> accept immediately!
+    const reversePending = this.snapshot.friendRequests.find(
+      (r) => r.fromUserId === target.id && r.toUserId === fromUserId && r.status === 'pending'
+    );
+    const isSeedDemoPeer = ['usr_maya', 'usr_kai', 'usr_alex'].includes(target.id);
+
+    if (reversePending || isSeedDemoPeer) {
+      if (reversePending) reversePending.status = 'accepted';
+      this.addFriendshipPair(fromUserId, target.id);
+      this.persistAndBroadcast();
+      return { ok: true, autoAccepted: true, targetName: target.displayName };
+    }
+
+    const alreadyPending = this.snapshot.friendRequests.find(
+      (r) => r.fromUserId === fromUserId && r.toUserId === target.id && r.status === 'pending'
+    );
+    if (alreadyPending) {
+      return { ok: false, error: `Friend request already sent to ${target.displayName}.` };
+    }
+
+    const req: FriendRequest = {
+      id: uid('freq'),
+      fromUserId,
+      toUserId: target.id,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    this.snapshot.friendRequests.unshift(req);
+    this.persistAndBroadcast();
+    return { ok: true, autoAccepted: false, targetName: target.displayName };
+  }
+
+  private addFriendshipPair(a: string, b: string): void {
+    const aList = this.snapshot.friendsByUser[a] ?? [];
+    const bList = this.snapshot.friendsByUser[b] ?? [];
+    this.snapshot.friendsByUser[a] = Array.from(new Set([...aList, b]));
+    this.snapshot.friendsByUser[b] = Array.from(new Set([...bList, a]));
+    this.snapshot.safetyPrefs.friendIds = Array.from(
+      new Set([...this.snapshot.safetyPrefs.friendIds, a, b])
+    );
+  }
+
+  async respondFriendRequest(requestId: string, accept: boolean): Promise<void> {
+    const req = this.snapshot.friendRequests.find((r) => r.id === requestId);
+    if (!req) return;
+    req.status = accept ? 'accepted' : 'declined';
+    if (accept) {
+      this.addFriendshipPair(req.fromUserId, req.toUserId);
+    }
+    this.persistAndBroadcast();
+  }
+
+  async removeFriend(userId: string, friendId: string): Promise<void> {
+    this.snapshot.friendsByUser[userId] = (this.snapshot.friendsByUser[userId] ?? []).filter(
+      (id) => id !== friendId
+    );
+    this.snapshot.friendsByUser[friendId] = (this.snapshot.friendsByUser[friendId] ?? []).filter(
+      (id) => id !== userId
+    );
+    this.snapshot.safetyPrefs.friendIds = this.snapshot.safetyPrefs.friendIds.filter(
+      (id) => id !== friendId
+    );
+    this.persistAndBroadcast();
+  }
+
+  async postStatusUpdate(input: {
+    authorId: string;
+    text: string;
+    backgroundStyle: string;
+    imageUrl?: string;
+  }): Promise<StatusUpdate> {
+    const nowMs = Date.now();
+    const status: StatusUpdate = {
+      id: uid('st'),
+      authorId: input.authorId,
+      text: input.text.trim(),
+      backgroundStyle: input.backgroundStyle,
+      imageUrl: input.imageUrl,
+      viewedByIds: [input.authorId],
+      createdAt: new Date(nowMs).toISOString(),
+      expiresAt: new Date(nowMs + 24 * 3_600_000).toISOString(),
+    };
+    this.snapshot.statusUpdates = [status, ...(this.snapshot.statusUpdates ?? [])];
+    this.persistAndBroadcast();
+    return status;
+  }
+
+  async markStatusViewed(statusId: string, userId: string): Promise<void> {
+    let changed = false;
+    this.snapshot.statusUpdates = (this.snapshot.statusUpdates ?? []).map((st) => {
+      if (st.id === statusId && !st.viewedByIds.includes(userId)) {
+        changed = true;
+        return { ...st, viewedByIds: [...st.viewedByIds, userId] };
+      }
+      return st;
+    });
+    if (changed) this.persistAndBroadcast();
+  }
+
+  async deleteStatusUpdate(statusId: string): Promise<void> {
+    this.snapshot.statusUpdates = (this.snapshot.statusUpdates ?? []).filter(
+      (st) => st.id !== statusId
+    );
+    this.persistAndBroadcast();
+  }
+
   async getOrCreateDmThread(userA: string, userB: string): Promise<DmThread> {
     const existing = this.snapshot.dmThreads.find(
       (t) => t.participantIds.length === 2 && t.participantIds.includes(userA) && t.participantIds.includes(userB)
@@ -754,6 +899,7 @@ export class LocalDemoAdapter implements DataAdapter {
       id: uid('dm'),
       participantIds: [userA, userB],
       e2eeEnabled: true,
+      disappearingSeconds: 0,
       createdAt: new Date().toISOString(),
       lastMessageAt: new Date().toISOString(),
     };
@@ -763,13 +909,15 @@ export class LocalDemoAdapter implements DataAdapter {
     return thread;
   }
 
-  async createGroupDm(name: string, participantIds: string[]): Promise<DmThread> {
+  async createGroupDm(name: string, participantIds: string[], iconEmoji?: string): Promise<DmThread> {
     const unique = Array.from(new Set(participantIds));
     const thread: DmThread = {
       id: uid('gdm'),
       name: name.trim() || 'Group Chat',
+      iconEmoji: iconEmoji || '💬',
       participantIds: unique,
       e2eeEnabled: false,
+      disappearingSeconds: 0,
       createdAt: new Date().toISOString(),
       lastMessageAt: new Date().toISOString(),
     };
@@ -783,6 +931,13 @@ export class LocalDemoAdapter implements DataAdapter {
     const thread = this.snapshot.dmThreads.find((t) => t.id === threadId);
     if (!thread) return;
     thread.e2eeEnabled = enabled;
+    this.persistAndBroadcast();
+  }
+
+  async setDmDisappearing(threadId: string, seconds: number): Promise<void> {
+    const thread = this.snapshot.dmThreads.find((t) => t.id === threadId);
+    if (!thread) return;
+    thread.disappearingSeconds = seconds;
     this.persistAndBroadcast();
   }
 

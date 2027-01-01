@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
+  Clock,
   Hash,
   Headphones,
   Lock,
@@ -11,6 +12,7 @@ import {
   Plus,
   Settings,
   ShieldAlert,
+  Star,
   Users,
   Volume2,
   VolumeX,
@@ -54,6 +56,8 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   const servers = useAppStore((s) => s.servers);
   const channels = useAppStore((s) => s.channels);
   const dmThreads = useAppStore((s) => s.dmThreads);
+  const friendRequests = useAppStore((s) => s.friendRequests);
+  const starredMessageIds = useAppStore((s) => s.starredMessageIds);
   const users = useAppStore((s) => s.users);
   const members = useAppStore((s) => s.members);
   const roles = useAppStore((s) => s.roles);
@@ -87,6 +91,10 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
   const myDms = dmThreads
     .filter((t) => currentUserId && t.participantIds.includes(currentUserId))
     .sort((a, b) => new Date(b.lastMessageAt).getTime() - new Date(a.lastMessageAt).getTime());
+
+  const incomingRequestCount = friendRequests.filter(
+    (r) => r.toUserId === currentUserId && r.status === 'pending'
+  ).length;
 
   return (
     <aside className="w-[244px] shrink-0 bg-hearth-sidebar border-r border-hearth-border flex flex-col h-full select-none">
@@ -138,7 +146,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
         </div>
       ) : (
         <div className="h-14 px-4 border-b border-hearth-border flex items-center justify-between shrink-0">
-          <h1 className="font-bold text-sm tracking-wide">Direct Messages</h1>
+          <h1 className="font-semibold text-[15px] tracking-[-0.015em]">Friends &amp; Chats</h1>
         </div>
       )}
 
@@ -255,22 +263,45 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
             <button
               type="button"
               onClick={onSelectDmHome}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition ${
+              className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${
                 activeDmThreadId === null
                   ? 'bg-hearth-active text-hearth-text'
                   : 'text-hearth-muted hover:bg-hearth-hover hover:text-hearth-text'
               }`}
             >
-              <Users className="w-4 h-4" />
-              Friends
+              <span className="flex items-center gap-2.5">
+                <Users className="w-4 h-4" />
+                Friends &amp; Status
+              </span>
+              {incomingRequestCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-[#ff453a] text-white text-[10px] font-bold">
+                  {incomingRequestCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openModal('starred-messages')}
+              className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-hearth-muted hover:bg-hearth-hover hover:text-hearth-text transition"
+            >
+              <span className="flex items-center gap-2.5">
+                <Star className="w-4 h-4 text-[#ff9f0a]" />
+                Starred Messages
+              </span>
+              {starredMessageIds.length > 0 && (
+                <span className="text-[11px] text-hearth-muted font-mono">
+                  {starredMessageIds.length}
+                </span>
+              )}
             </button>
 
             <div className="px-2 pt-2 text-[11px] font-semibold uppercase tracking-wider text-hearth-muted flex items-center justify-between">
-              <span>Messages</span>
+              <span>Chats &amp; Groups</span>
               <button
                 type="button"
                 onClick={() => openModal('create-group-dm')}
-                title="New Group DM"
+                title="New Group Chat"
                 className="p-0.5 rounded hover:bg-hearth-hover text-hearth-muted hover:text-hearth-text"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -279,7 +310,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
 
             <div className="space-y-0.5">
               {myDms.map((thread) => {
-                const isGroup = thread.participantIds.length > 2;
+                const isGroup = Boolean(thread.name || thread.participantIds.length > 2);
                 const peerId = !isGroup
                   ? thread.participantIds.find((id) => id !== currentUserId)
                   : undefined;
@@ -291,7 +322,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                     key={thread.id}
                     type="button"
                     onClick={() => onSelectDm(thread.id)}
-                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg transition ${
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition ${
                       isActive
                         ? 'bg-hearth-active text-hearth-text'
                         : 'text-hearth-muted hover:bg-hearth-hover hover:text-hearth-text'
@@ -299,8 +330,8 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       {isGroup ? (
-                        <div className="w-8 h-8 rounded-full bg-hearth-accentSoft text-hearth-accent flex items-center justify-center shrink-0">
-                          <Users className="w-4 h-4" />
+                        <div className="w-8 h-8 rounded-full bg-hearth-accentSoft text-hearth-accent flex items-center justify-center shrink-0 text-sm">
+                          {thread.iconEmoji || <Users className="w-4 h-4" />}
                         </div>
                       ) : (
                         <Avatar user={peer} size="sm" showStatus />
@@ -314,9 +345,14 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                         </div>
                       </div>
                     </div>
-                    {!isGroup && thread.e2eeEnabled && (
-                      <Lock className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                    )}
+                    <div className="flex items-center gap-1 shrink-0">
+                      {thread.disappearingSeconds && thread.disappearingSeconds > 0 ? (
+                        <Clock className="w-3 h-3 text-[#ff9f0a]" />
+                      ) : null}
+                      {!isGroup && thread.e2eeEnabled && (
+                        <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                      )}
+                    </div>
                   </button>
                 );
               })}

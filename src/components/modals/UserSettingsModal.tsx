@@ -188,10 +188,25 @@ export const UserSettingsModal: React.FC = () => {
                       Animated Profile Free
                     </span>
                   </div>
-                  <div className="px-4 pb-4">
+                  <div className="px-4 pb-4 space-y-1">
                     <div className="font-bold">{displayName || me.displayName}</div>
                     <div className="text-xs text-hearth-muted">
                       @{me.username} {me.email ? `• ${me.email}` : ''}
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-hearth-input border border-hearth-border text-hearth-accent font-semibold">
+                        Friend Code: {me.friendCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(me.friendCode).catch(() => {});
+                          showToast(`Copied ${me.friendCode}`, 'success');
+                        }}
+                        className="text-[11px] text-hearth-muted hover:text-hearth-text underline"
+                      >
+                        Copy
+                      </button>
                     </div>
                     {bio && <p className="text-xs text-hearth-muted mt-1.5">{bio}</p>}
                   </div>

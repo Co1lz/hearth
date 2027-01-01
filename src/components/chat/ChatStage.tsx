@@ -1,5 +1,16 @@
-import React, { useState } from 'react';
-import { Hash, KeyRound, Lock, LockOpen, Pin, Search, ShieldAlert, Users } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import {
+  Clock,
+  Hash,
+  KeyRound,
+  Lock,
+  LockOpen,
+  Pin,
+  Search,
+  ShieldAlert,
+  Star,
+  Users,
+} from 'lucide-react';
 import type { Channel, DmThread, Message, Server } from '../../types';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
@@ -9,12 +20,20 @@ import { SearchDrawer } from './SearchDrawer';
 import { PinsDrawer } from './PinsDrawer';
 import { ThreadDrawer } from './ThreadDrawer';
 import { Avatar } from '../common/Avatar';
+import { formatRelativeTime } from '../../utils/format';
 
 interface ChatStageProps {
   server?: Server;
   channel?: Channel;
   dmThread?: DmThread;
 }
+
+const DISAPPEARING_PRESETS = [
+  { seconds: 0, label: 'Off' },
+  { seconds: 30, label: '30s' },
+  { seconds: 86400, label: '24h' },
+  { seconds: 604800, label: '7d' },
+];
 
 export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread }) => {
   const users = useAppStore((s) => s.users);
@@ -23,6 +42,8 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
   const dmMessagesByThread = useAppStore((s) => s.dmMessagesByThread);
   const typingByChannel = useAppStore((s) => s.typingByChannel);
   const toggleDmE2EE = useAppStore((s) => s.toggleDmE2EE);
+  const setDmDisappearing = useAppStore((s) => s.setDmDisappearing);
+  const markMessagesRead = useAppStore((s) => s.markMessagesRead);
 
   const showPinsDrawer = useUIStore((s) => s.showPinsDrawer);
   const showSearchDrawer = useUIStore((s) => s.showSearchDrawer);
@@ -38,7 +59,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
   const [replyTo, setReplyTo] = useState<Message | null>(null);
 
   const isDm = Boolean(dmThread);
-  const isGroupDm = Boolean(dmThread && dmThread.participantIds.length > 2);
+  const isGroupDm = Boolean(dmThread && (dmThread.name || dmThread.participantIds.length > 2));
   const channelId = dmThread?.id || channel?.id || '';
   const messages = isDm
     ? dmMessagesByThread[channelId] ?? []
@@ -47,14 +68,43 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
   const dmPeerId = !isGroupDm ? dmThread?.participantIds.find((id) => id !== currentUserId) : undefined;
   const dmPeer = dmPeerId ? users[dmPeerId] : undefined;
 
+  // Mark incoming messages as read for live WhatsApp Read Receipts
+  useEffect(() => {
+    if (!channelId || !currentUserId || !isDm) return;
+    const hasUnread = messages.some(
+      (m) => m.authorId !== currentUserId && !(m.readByIds ?? []).includes(currentUserId)
+    );
+    if (hasUnread) {
+      markMessagesRead(channelId, true);
+    }
+  }, [channelId, messages.length, currentUserId, isDm, markMessagesRead]);
+
   const typingUserIds = (typingByChannel[channelId] ?? []).filter((id) => id !== currentUserId);
   const typingNames = typingUserIds.map((id) => users[id]?.displayName || 'Someone');
   const customEmojis = server?.emojis ?? [];
 
+  const currentDisappearing = dmThread?.disappearingSeconds ?? 0;
+  const disappearingLabel =
+    DISAPPEARING_PRESETS.find((p) => p.seconds === currentDisappearing)?.label ??
+    `${currentDisappearing}s`;
+
+  const cycleDisappearing = async () => {
+    if (!dmThread) return;
+    const idx = DISAPPEARING_PRESETS.findIndex((p) => p.seconds === currentDisappearing);
+    const next = DISAPPEARING_PRESETS[(idx + 1) % DISAPPEARING_PRESETS.length];
+    await setDmDisappearing(dmThread.id, next.seconds);
+    showToast(
+      next.seconds > 0
+        ? `Disappearing messages set to ${next.label}.`
+        : 'Disappearing messages turned off.',
+      'info'
+    );
+  };
+
   if (!channel && !dmThread) {
     return (
       <div className="flex-1 flex items-center justify-center text-hearth-muted text-sm">
-        Select a channel to start chatting.
+        Select a channel or chat to start messaging.
       </div>
     );
   }
@@ -68,25 +118,35 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
             {isDm ? (
               <>
                 {isGroupDm ? (
-                  <div className="w-8 h-8 rounded-full bg-hearth-accentSoft text-hearth-accent flex items-center justify-center shrink-0">
-                    <Users className="w-4 h-4" />
+                  <div className="w-8 h-8 rounded-full bg-hearth-accentSoft text-hearth-accent flex items-center justify-center shrink-0 text-base">
+                    {dmThread?.iconEmoji || <Users className="w-4 h-4" />}
                   </div>
                 ) : (
                   <Avatar user={dmPeer} size="sm" showStatus />
                 )}
                 <div className="min-w-0">
-                  <div className="font-bold text-sm truncate flex items-center gap-2">
+                  <div className="font-semibold text-[15px] tracking-[-0.015em] truncate flex items-center gap-2">
                     <span>{dmThread?.name || dmPeer?.displayName || 'Direct Message'}</span>
                     {!isGroupDm && dmThread?.e2eeEnabled && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">
                         <Lock className="w-3 h-3" />
-                        Encrypted
+                        E2EE
+                      </span>
+                    )}
+                    {currentDisappearing > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#ff9f0a]/15 text-[#ff9f0a] text-[10px] font-semibold">
+                        <Clock className="w-2.5 h-2.5" />
+                        {disappearingLabel}
                       </span>
                     )}
                   </div>
                   <div className="text-[11px] text-hearth-muted truncate">
                     {isGroupDm
                       ? `${dmThread?.participantIds.length} members`
+                      : dmPeer?.status === 'online'
+                      ? 'Online'
+                      : dmPeer?.lastSeenAt
+                      ? `Last seen ${formatRelativeTime(dmPeer.lastSeenAt)}`
                       : `@${dmPeer?.username}`}
                   </div>
                 </div>
@@ -111,8 +171,26 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
             )}
           </div>
 
-          {/* Only Essential Controls */}
+          {/* Essential Controls */}
           <div className="flex items-center gap-1 shrink-0">
+            {isDm && dmThread && (
+              <button
+                type="button"
+                onClick={cycleDisappearing}
+                title="Disappearing Messages Timer (click to cycle Off / 30s / 24h / 7d)"
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                  currentDisappearing > 0
+                    ? 'bg-[#ff9f0a]/15 text-[#ff9f0a] hover:bg-[#ff9f0a]/25'
+                    : 'bg-hearth-elevated text-hearth-muted hover:text-hearth-text'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">
+                  {currentDisappearing > 0 ? disappearingLabel : 'Timer'}
+                </span>
+              </button>
+            )}
+
             {isDm && !isGroupDm && dmThread && (
               <>
                 <button
@@ -120,7 +198,10 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
                   onClick={async () => {
                     const next = !dmThread.e2eeEnabled;
                     await toggleDmE2EE(dmThread.id, next);
-                    showToast(next ? 'End-to-End Encryption turned ON.' : 'End-to-End Encryption turned OFF.', next ? 'success' : 'info');
+                    showToast(
+                      next ? 'End-to-End Encryption turned ON.' : 'End-to-End Encryption turned OFF.',
+                      next ? 'success' : 'info'
+                    );
                   }}
                   title={dmThread.e2eeEnabled ? 'Disable E2EE' : 'Enable E2EE'}
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
@@ -142,6 +223,15 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => openModal('starred-messages')}
+              title="Starred Messages"
+              className="p-2 rounded-lg text-hearth-muted hover:text-[#ff9f0a] hover:bg-hearth-hover transition"
+            >
+              <Star className="w-4 h-4" />
+            </button>
 
             <button
               type="button"
@@ -169,18 +259,20 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
               <Search className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={toggleMemberDrawer}
-              title="Toggle Members"
-              className={`hidden lg:flex p-2 rounded-lg transition ${
-                showMemberDrawer
-                  ? 'bg-hearth-active text-hearth-text'
-                  : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
-              }`}
-            >
-              <Users className="w-4 h-4" />
-            </button>
+            {!isDm && (
+              <button
+                type="button"
+                onClick={toggleMemberDrawer}
+                title="Toggle Members"
+                className={`hidden lg:flex p-2 rounded-lg transition ${
+                  showMemberDrawer
+                    ? 'bg-hearth-active text-hearth-text'
+                    : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -197,6 +289,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
           channelId={channelId}
           server={server}
           isDm={isDm}
+          isGroupDm={isGroupDm}
           dmPeerPublicKeyJwk={dmPeer?.publicKeyJwk}
           messages={messages}
           customEmojis={customEmojis}

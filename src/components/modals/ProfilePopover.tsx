@@ -35,11 +35,12 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
   const roles = useAppStore((s) => s.roles);
   const currentUserId = useAppStore((s) => s.currentUserId);
   const blockedUserIds = useAppStore((s) => s.blockedUserIds);
-  const safetyPrefs = useAppStore((s) => s.safetyPrefs);
+  const friendsByUser = useAppStore((s) => s.friendsByUser);
 
   const openOrCreateDm = useAppStore((s) => s.openOrCreateDm);
   const toggleBlockUser = useAppStore((s) => s.toggleBlockUser);
-  const updateSafetyPrefs = useAppStore((s) => s.updateSafetyPrefs);
+  const sendFriendRequest = useAppStore((s) => s.sendFriendRequest);
+  const removeFriend = useAppStore((s) => s.removeFriend);
   const moderateMember = useAppStore((s) => s.moderateMember);
 
   const [modReason, setModReason] = useState('');
@@ -50,7 +51,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
 
   const isMe = userId === currentUserId;
   const isBlocked = blockedUserIds.includes(userId);
-  const isFriend = safetyPrefs.friendIds.includes(userId);
+  const isFriend = currentUserId ? (friendsByUser[currentUserId] ?? []).includes(userId) : false;
 
   const canModerate =
     !isMe &&
@@ -147,6 +148,18 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
             <div className="text-xs text-hearth-muted">
               @{user.username} {user.customStatus ? `• ${user.customStatus}` : ''}
             </div>
+            {user.friendCode && !user.isBot && (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(user.friendCode).catch(() => {});
+                  showToast(`Copied Friend Code ${user.friendCode}`, 'success');
+                }}
+                className="inline-flex items-center gap-1.5 mt-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-hearth-input border border-hearth-border text-hearth-accent hover:border-hearth-accent"
+              >
+                {user.friendCode}
+              </button>
+            )}
           </div>
 
           {user.bio && (
@@ -194,11 +207,15 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
                 <button
                   type="button"
                   onClick={async () => {
-                    const friendIds = isFriend
-                      ? safetyPrefs.friendIds.filter((id) => id !== userId)
-                      : [...safetyPrefs.friendIds, userId];
-                    await updateSafetyPrefs({ ...safetyPrefs, friendIds });
-                    showToast(isFriend ? 'Removed from Friends.' : 'Added to Friends.', 'success');
+                    if (isFriend) {
+                      await removeFriend(userId);
+                      showToast(`Removed ${user.displayName} from Friends.`, 'info');
+                    } else {
+                      const res = await sendFriendRequest(user.friendCode || user.username);
+                      if (!res.ok) showToast(res.error || 'Could not add friend.', 'danger');
+                      else if (res.autoAccepted) showToast(`Added ${user.displayName} as a Friend!`, 'success');
+                      else showToast(`Sent Friend Request to ${user.displayName}!`, 'success');
+                    }
                   }}
                   title={isFriend ? 'Remove Friend' : 'Add Friend'}
                   className={`px-3 py-2 rounded-xl border text-xs font-medium inline-flex items-center gap-1 ${

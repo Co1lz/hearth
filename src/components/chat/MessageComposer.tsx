@@ -4,10 +4,12 @@ import {
   BarChart3,
   EyeOff,
   Lock,
+  Mic,
   Paperclip,
   Plus,
   Send,
   Smile,
+  Square,
   Timer,
   X,
 } from 'lucide-react';
@@ -71,6 +73,12 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
   const [pollOptions, setPollOptions] = useState(['', '']);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [nowTick, setNowTick] = useState(Date.now());
+  const [recording, setRecording] = useState(false);
+  const [recordSecs, setRecordSecs] = useState(0);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordStartRef = useRef<number>(0);
+  const recordTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const typingTimeoutRef = useRef<number | null>(null);
@@ -156,6 +164,64 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
     setPollOpen(false);
     setPollQuestion('');
     setPollOptions(['', '']);
+  };
+
+  const startVoiceRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      showToast('Voice recording is not supported in this browser.', 'danger');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recordStartRef.current = Date.now();
+      setRecordSecs(0);
+
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (recordTimerRef.current) window.clearInterval(recordTimerRef.current);
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        const durationSeconds = Math.max(1, Math.round((Date.now() - recordStartRef.current) / 1000));
+        const reader = new FileReader();
+        reader.onload = async () => {
+          if (typeof reader.result === 'string') {
+            const waveform = Array.from({ length: 18 }, () => 25 + Math.floor(Math.random() * 70));
+            await sendMessage({
+              channelId,
+              serverId: server?.id,
+              content: '',
+              voiceNote: { audioUrl: reader.result, durationSeconds, waveform },
+              replyToId: replyTo?.id ?? null,
+              isDm,
+            });
+            onClearReply();
+            showToast('Voice note sent!', 'success');
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecording(true);
+      recordTimerRef.current = window.setInterval(() => {
+        setRecordSecs((s) => s + 1);
+      }, 1000);
+    } catch {
+      showToast('Microphone permission denied — enable mic access to record voice notes.', 'danger');
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    setRecording(false);
+    setRecordSecs(0);
   };
 
   const handleSubmit = async (e?: React.FormEvent) => {
@@ -520,6 +586,27 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
             </div>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={recording ? stopVoiceRecording : startVoiceRecording}
+          disabled={timedOut}
+          title={recording ? 'Stop & send voice note' : 'Record voice note'}
+          className={`p-2 rounded-full transition shrink-0 mb-0.5 flex items-center gap-1 apple-press ${
+            recording
+              ? 'bg-[#ff453a] text-white px-2.5 animate-pulse'
+              : 'text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover'
+          }`}
+        >
+          {recording ? (
+            <>
+              <Square className="w-3.5 h-3.5 fill-white" />
+              <span className="text-[11px] font-mono font-semibold">{recordSecs}s</span>
+            </>
+          ) : (
+            <Mic className="w-4 h-4" />
+          )}
+        </button>
 
         <button
           type="submit"

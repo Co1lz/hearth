@@ -18,6 +18,7 @@ export interface UserProfile {
   id: string;
   username: string;
   displayName: string;
+  friendCode: string; // e.g. UC-7K4M-9P2X
   email?: string;
   avatarUrl: string;
   avatarAnimated?: boolean;
@@ -25,11 +26,31 @@ export interface UserProfile {
   bannerAnimated?: boolean;
   bio: string;
   status: PresenceStatus;
+  lastSeenAt?: string;
   customStatus?: string;
   accentColor?: string;
   createdAt: string;
   isBot?: boolean;
   publicKeyJwk?: JsonWebKey;
+}
+
+export interface FriendRequest {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  status: 'pending' | 'accepted' | 'declined';
+  createdAt: string;
+}
+
+export interface StatusUpdate {
+  id: string;
+  authorId: string;
+  text: string;
+  backgroundStyle: string;
+  imageUrl?: string;
+  viewedByIds: string[];
+  createdAt: string;
+  expiresAt: string;
 }
 
 export interface Role {
@@ -124,6 +145,12 @@ export interface PollData {
   expiresAt?: string | null;
 }
 
+export interface VoiceNoteData {
+  audioUrl: string;
+  durationSeconds: number;
+  waveform: number[];
+}
+
 export interface Message {
   id: string;
   channelId: string;
@@ -135,6 +162,10 @@ export interface Message {
   replyToId?: string | null;
   threadId?: string | null;
   poll?: PollData | null;
+  voiceNote?: VoiceNoteData | null;
+  forwarded?: boolean;
+  readByIds?: string[]; // WhatsApp double-check read receipts
+  expiresAt?: string | null; // WhatsApp disappearing messages
   pinned: boolean;
   editedAt?: string | null;
   createdAt: string;
@@ -175,8 +206,10 @@ export interface ForumPost {
 export interface DmThread {
   id: string;
   name?: string;
+  iconEmoji?: string;
   participantIds: string[];
   e2eeEnabled: boolean;
+  disappearingSeconds?: number; // 0 = off, 30, 86400 (24h), 604800 (7d)
   createdAt: string;
   lastMessageAt: string;
 }
@@ -287,6 +320,10 @@ export interface SignalPacket {
 
 export interface HearthSnapshot {
   users: Record<string, UserProfile>;
+  friendRequests: FriendRequest[];
+  friendsByUser: Record<string, string[]>; // userId -> friendUserIds
+  statusUpdates: StatusUpdate[];
+  starredMessageIds: string[];
   servers: Server[];
   members: ServerMember[];
   roles: Role[];

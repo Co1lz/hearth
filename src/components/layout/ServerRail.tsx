@@ -40,7 +40,7 @@ export const ServerRail: React.FC<ServerRailProps> = ({
         <button
           type="button"
           onClick={onSelectHome}
-          title="Home & Direct Messages"
+          title="Friends & Chats"
           className={`w-11 h-11 rounded-[14px] flex items-center justify-center apple-press ${
             activeServerId === null
               ? 'bg-hearth-accent text-white shadow-glow'
@@ -104,7 +104,7 @@ export const ServerRail: React.FC<ServerRailProps> = ({
         <button
           type="button"
           onClick={() => openModal('create-join-server')}
-          title="Create or Join Server"
+          title="Create or Join Community"
           className="w-11 h-11 rounded-[14px] bg-hearth-elevated border border-dashed border-hearth-border hover:border-hearth-accent hover:text-hearth-accent text-hearth-muted flex items-center justify-center apple-press"
         >
           <Plus className="w-5 h-5" />

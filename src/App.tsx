@@ -21,6 +21,8 @@ import { ServerSettingsModal } from './components/modals/ServerSettingsModal';
 import { ProfilePopover } from './components/modals/ProfilePopover';
 import { QuickSwitcherModal } from './components/modals/QuickSwitcherModal';
 import { CreateGroupDmModal } from './components/modals/CreateGroupDmModal';
+import { ForwardMessageModal } from './components/modals/ForwardMessageModal';
+import { StarredMessagesModal } from './components/modals/StarredMessagesModal';
 import { ExternalLinkModal } from './components/safety/ExternalLinkModal';
 import { SafetyCenterModal } from './components/safety/SafetyCenterModal';
 import { ServerSafetyModal } from './components/safety/ServerSafetyModal';
@@ -65,27 +67,10 @@ function InviteRouteHandler() {
 
 function DefaultRedirect() {
   const navigate = useNavigate();
-  const servers = useAppStore((s) => s.servers);
-  const channels = useAppStore((s) => s.channels);
-  const members = useAppStore((s) => s.members);
-  const currentUserId = useAppStore((s) => s.currentUserId);
 
   useEffect(() => {
-    const myServer = servers.find((s) =>
-      members.some((m) => m.serverId === s.id && m.userId === currentUserId)
-    );
-    if (myServer) {
-      const preferred =
-        channels.find((c) => c.serverId === myServer.id && c.name === 'general') ||
-        channels.find((c) => c.serverId === myServer.id && c.type === 'text') ||
-        channels.find((c) => c.serverId === myServer.id);
-      if (preferred) {
-        navigate(`/channels/${myServer.id}/${preferred.id}`, { replace: true });
-        return;
-      }
-    }
     navigate('/home', { replace: true });
-  }, [servers, channels, members, currentUserId, navigate]);
+  }, [navigate]);
 
   return null;
 }
@@ -124,15 +109,28 @@ function WorkspaceShell() {
   const dmPeer = dmPeerId ? users[dmPeerId] : undefined;
 
   const handleSelectServer = (srvId: string) => {
+    const latestChannels = useAppStore.getState().channels;
     const firstText =
-      channels.find((c) => c.serverId === srvId && c.name === 'general') ||
-      channels.find((c) => c.serverId === srvId && c.type === 'text');
-    const firstAny = channels.find((c) => c.serverId === srvId);
+      latestChannels.find((c) => c.serverId === srvId && c.name === 'general') ||
+      latestChannels.find((c) => c.serverId === srvId && c.type === 'text');
+    const firstAny = latestChannels.find((c) => c.serverId === srvId);
     const target = firstText || firstAny;
     setMobileDrawer('none');
     if (target) navigate(`/channels/${srvId}/${target.id}`);
     else navigate(`/channels/${srvId}`);
   };
+
+  useEffect(() => {
+    if (activeServer && !activeChannel) {
+      const target =
+        channels.find((c) => c.serverId === activeServer.id && c.name === 'general') ||
+        channels.find((c) => c.serverId === activeServer.id && c.type === 'text') ||
+        channels.find((c) => c.serverId === activeServer.id);
+      if (target) {
+        navigate(`/channels/${activeServer.id}/${target.id}`, { replace: true });
+      }
+    }
+  }, [activeServer, activeChannel, channels, navigate]);
 
   const handleSelectChannel = (srvId: string, chId: string) => {
     setMobileDrawer('none');
@@ -259,18 +257,20 @@ function WorkspaceShell() {
         <QuickSwitcherModal onSelectChannel={handleSelectChannel} onSelectDm={(tId) => navigate(`/dm/${tId}`)} />
       )}
       {activeModal === 'create-group-dm' && <CreateGroupDmModal onCreated={(tId) => navigate(`/dm/${tId}`)} />}
+      {activeModal === 'starred-messages' && <StarredMessagesModal />}
       {activeModal === 'user-settings' && <UserSettingsModal />}
       {activeModal === 'safety-center' && <SafetyCenterModal />}
       {activeModal === 'connect-live' && <ConnectLiveModal />}
       {activeModal === 'e2ee-verify' && activeDmThread && <E2EEVerifyModal thread={activeDmThread} />}
 
+      <ForwardMessageModal />
       <ProfilePopover activeServer={activeServer} onOpenDm={(tId) => navigate(`/dm/${tId}`)} />
       <ExternalLinkModal />
       <ReportModal />
 
       {toastMessage && (
         <div
-          className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border text-xs font-medium shadow-apple apple-glass animate-fade-in ${
+          className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full border text-xs font-medium shadow-apple apple-glass pointer-events-none animate-fade-in ${
             toastMessage.tone === 'danger'
               ? 'border-red-500/40 text-red-300'
               : toastMessage.tone === 'success'
@@ -318,6 +318,10 @@ export default function App() {
         }
         if (ui.reportDraft) {
           ui.setReportDraft(null);
+          return;
+        }
+        if (ui.forwardDraft) {
+          ui.setForwardDraft(null);
           return;
         }
         if (ui.profilePopoverUserId) {

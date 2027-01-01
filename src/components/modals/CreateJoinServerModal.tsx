@@ -58,7 +58,7 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
     e.preventDefault();
     setError(null);
     if (!inviteCode.trim()) {
-      setError('Enter an invite code (e.g. URCHAT01 or OPENWEB9).');
+      setError('Paste an invite code from a friend\'s community.');
       return;
     }
     const res = await joinServerByInvite(inviteCode);
@@ -232,12 +232,12 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
               <input
                 value={inviteCode}
                 onChange={(e) => setInviteCode(e.target.value)}
-                placeholder="URCHAT01 or https://.../#/invite/URCHAT01"
+                placeholder="Paste invite code or link"
                 className="w-full px-3 py-2 rounded-xl bg-hearth-input border border-hearth-border text-sm font-mono focus:outline-none focus:border-hearth-accent"
               />
               <p className="text-[11px] text-hearth-muted">
-                Demo invites: <code className="text-hearth-accent">URCHAT01</code>,{' '}
-                <code className="text-hearth-accent">OPENWEB9</code>
+                Communities are invite-only — ask a friend for their community invite code, or
+                create your own community in the first tab.
               </p>
             </div>
             {error && <p className="text-xs text-red-400">{error}</p>}

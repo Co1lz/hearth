@@ -8,6 +8,7 @@ import type {
   DataMode,
   DmThread,
   ForumPost,
+  FriendRequest,
   HearthSnapshot,
   Invite,
   Message,
@@ -19,9 +20,11 @@ import type {
   ServerMember,
   SignalPacket,
   SoundboardClip,
+  StatusUpdate,
   Thread,
   UserProfile,
   UserSafetyPrefs,
+  VoiceNoteData,
 } from '../types';
 import type { DataAdapter } from '../services/adapter';
 import { LocalDemoAdapter } from '../services/localDemoAdapter';
@@ -46,6 +49,10 @@ interface AppState {
   mode: DataMode;
   currentUserId: string | null;
   users: Record<string, UserProfile>;
+  friendRequests: FriendRequest[];
+  friendsByUser: Record<string, string[]>;
+  statusUpdates: StatusUpdate[];
+  starredMessageIds: string[];
   servers: Server[];
   members: ServerMember[];
   roles: Role[];
@@ -121,9 +128,20 @@ interface AppState {
     attachments?: MessageAttachment[];
     replyToId?: string | null;
     poll?: PollData | null;
+    voiceNote?: VoiceNoteData | null;
+    forwarded?: boolean;
+    expiresAt?: string | null;
     isDm?: boolean;
     isThread?: boolean;
   }) => Promise<Message | null>;
+  markMessagesRead: (channelId: string, isDm?: boolean) => Promise<void>;
+  toggleStarMessage: (messageId: string) => Promise<void>;
+  sendFriendRequest: (codeOrUsername: string) => Promise<{ ok: boolean; autoAccepted?: boolean; targetName?: string; error?: string }>;
+  respondFriendRequest: (requestId: string, accept: boolean) => Promise<void>;
+  removeFriend: (friendId: string) => Promise<void>;
+  postStatusUpdate: (input: { text: string; backgroundStyle: string; imageUrl?: string }) => Promise<void>;
+  markStatusViewed: (statusId: string) => Promise<void>;
+  deleteStatusUpdate: (statusId: string) => Promise<void>;
   editMessage: (channelId: string, messageId: string, content: string, isDm?: boolean, isThread?: boolean) => Promise<void>;
   deleteMessage: (channelId: string, messageId: string, isDm?: boolean, serverId?: string, isThread?: boolean) => Promise<void>;
   togglePinMessage: (channelId: string, messageId: string, isDm?: boolean, serverId?: string) => Promise<void>;
@@ -143,8 +161,9 @@ interface AppState {
   toggleForumUpvote: (postId: string) => Promise<void>;
 
   openOrCreateDm: (otherUserId: string) => Promise<{ thread?: DmThread; error?: string }>;
-  createGroupDm: (name: string, participantIds: string[]) => Promise<DmThread | null>;
+  createGroupDm: (name: string, participantIds: string[], iconEmoji?: string) => Promise<DmThread | null>;
   toggleDmE2EE: (threadId: string, enabled: boolean) => Promise<void>;
+  setDmDisappearing: (threadId: string, seconds: number) => Promise<void>;
   broadcastTyping: (channelId: string, isTyping: boolean) => void;
   sendSignal: (packet: SignalPacket) => void;
 
@@ -175,6 +194,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   mode: 'local',
   currentUserId: null,
   users: {},
+  friendRequests: [],
+  friendsByUser: {},
+  statusUpdates: [],
+  starredMessageIds: [],
   servers: [],
   members: [],
   roles: [],
@@ -203,6 +226,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   applySnapshot: (snapshot) => {
     set({
       users: snapshot.users,
+      friendRequests: snapshot.friendRequests ?? [],
+      friendsByUser: snapshot.friendsByUser ?? {},
+      statusUpdates: snapshot.statusUpdates ?? [],
+      starredMessageIds: snapshot.starredMessageIds ?? [],
       servers: snapshot.servers,
       members: snapshot.members,
       roles: snapshot.roles,
@@ -449,6 +476,51 @@ export const useAppStore = create<AppState>((set, get) => ({
     return activeAdapter.sendMessage({ ...input, authorId: u, encryptedPayload });
   },
 
+  markMessagesRead: async (channelId, isDm) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return;
+    await activeAdapter.markMessagesRead(channelId, u, isDm);
+  },
+
+  toggleStarMessage: async (messageId) => {
+    if (!activeAdapter) return;
+    await activeAdapter.toggleStarMessage(messageId);
+  },
+
+  sendFriendRequest: async (codeOrUsername) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return { ok: false, error: 'Not signed in.' };
+    return activeAdapter.sendFriendRequest(u, codeOrUsername);
+  },
+
+  respondFriendRequest: async (requestId, accept) => {
+    if (!activeAdapter) return;
+    await activeAdapter.respondFriendRequest(requestId, accept);
+  },
+
+  removeFriend: async (friendId) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return;
+    await activeAdapter.removeFriend(u, friendId);
+  },
+
+  postStatusUpdate: async (input) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return;
+    await activeAdapter.postStatusUpdate({ ...input, authorId: u });
+  },
+
+  markStatusViewed: async (statusId) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return;
+    await activeAdapter.markStatusViewed(statusId, u);
+  },
+
+  deleteStatusUpdate: async (statusId) => {
+    if (!activeAdapter) return;
+    await activeAdapter.deleteStatusUpdate(statusId);
+  },
+
   editMessage: async (channelId, messageId, content, isDm, isThread) => {
     if (!activeAdapter) return;
     await activeAdapter.editMessage(channelId, messageId, content, isDm, isThread);
@@ -509,11 +581,12 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (state.blockedUserIds.includes(otherUserId)) return { error: 'Unblock this user in Safety Center first.' };
 
     if (state.safetyPrefs.dmsFromMutualsOnly) {
-      const isFriend = state.safetyPrefs.friendIds.includes(otherUserId);
+      const myFriends = state.friendsByUser[u] ?? [];
+      const isFriend = myFriends.includes(otherUserId) || state.safetyPrefs.friendIds.includes(otherUserId);
       const myServerIds = new Set(state.members.filter((m) => m.userId === u).map((m) => m.serverId));
       const sharesServer = state.members.some((m) => m.userId === otherUserId && myServerIds.has(m.serverId));
       if (!isFriend && !sharesServer) {
-        return { error: 'Safety Center blocks DMs from non-friends without a mutual server.' };
+        return { error: 'Add this person with their Friend Code first before messaging them.' };
       }
     }
 
@@ -521,15 +594,20 @@ export const useAppStore = create<AppState>((set, get) => ({
     return { thread };
   },
 
-  createGroupDm: async (name, participantIds) => {
+  createGroupDm: async (name, participantIds, iconEmoji) => {
     const u = get().currentUserId;
     if (!activeAdapter || !u) return null;
-    return activeAdapter.createGroupDm(name, [u, ...participantIds]);
+    return activeAdapter.createGroupDm(name, [u, ...participantIds], iconEmoji);
   },
 
   toggleDmE2EE: async (threadId, enabled) => {
     if (!activeAdapter) return;
     await activeAdapter.toggleDmE2EE(threadId, enabled);
+  },
+
+  setDmDisappearing: async (threadId, seconds) => {
+    if (!activeAdapter) return;
+    await activeAdapter.setDmDisappearing(threadId, seconds);
   },
 
   broadcastTyping: (channelId, isTyping) => {

@@ -7,6 +7,7 @@ import type {
   DataMode,
   DmThread,
   ForumPost,
+  FriendRequest,
   HearthSnapshot,
   Invite,
   Message,
@@ -18,9 +19,11 @@ import type {
   Server,
   SignalPacket,
   SoundboardClip,
+  StatusUpdate,
   Thread,
   UserProfile,
   UserSafetyPrefs,
+  VoiceNoteData,
 } from '../types';
 
 export type AdapterEvent =
@@ -105,10 +108,15 @@ export interface DataAdapter {
     attachments?: MessageAttachment[];
     replyToId?: string | null;
     poll?: PollData | null;
+    voiceNote?: VoiceNoteData | null;
+    forwarded?: boolean;
+    expiresAt?: string | null;
     isDm?: boolean;
     isThread?: boolean;
     encryptedPayload?: { ciphertext: string; iv: string; senderPublicKeyJwk: JsonWebKey };
   }): Promise<Message>;
+  markMessagesRead(channelId: string, userId: string, isDm?: boolean): Promise<void>;
+  toggleStarMessage(messageId: string): Promise<void>;
   editMessage(channelId: string, messageId: string, content: string, isDm?: boolean, isThread?: boolean): Promise<void>;
   deleteMessage(channelId: string, messageId: string, isDm?: boolean, actorId?: string, serverId?: string, isThread?: boolean): Promise<void>;
   togglePinMessage(channelId: string, messageId: string, isDm?: boolean, actorId?: string, serverId?: string): Promise<void>;
@@ -141,9 +149,18 @@ export interface DataAdapter {
   }): Promise<ForumPost>;
   toggleForumUpvote(postId: string, userId: string): Promise<void>;
 
+  // Friends, Friend Codes & WhatsApp Status
+  sendFriendRequest(fromUserId: string, codeOrUsername: string): Promise<{ ok: boolean; autoAccepted?: boolean; targetName?: string; error?: string }>;
+  respondFriendRequest(requestId: string, accept: boolean): Promise<void>;
+  removeFriend(userId: string, friendId: string): Promise<void>;
+  postStatusUpdate(input: { authorId: string; text: string; backgroundStyle: string; imageUrl?: string }): Promise<StatusUpdate>;
+  markStatusViewed(statusId: string, userId: string): Promise<void>;
+  deleteStatusUpdate(statusId: string): Promise<void>;
+
   getOrCreateDmThread(userA: string, userB: string): Promise<DmThread>;
-  createGroupDm(name: string, participantIds: string[]): Promise<DmThread>;
+  createGroupDm(name: string, participantIds: string[], iconEmoji?: string): Promise<DmThread>;
   toggleDmE2EE(threadId: string, enabled: boolean): Promise<void>;
+  setDmDisappearing(threadId: string, seconds: number): Promise<void>;
 
   updateAutoMod(config: AutoModConfig, actorId: string): Promise<void>;
   toggleRaidLockdown(serverId: string, enabled: boolean, actorId: string): Promise<void>;
