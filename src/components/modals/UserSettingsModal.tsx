@@ -1,11 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import {
+  BadgeCheck,
   CheckCheck,
   Image as ImageIcon,
+  KeyRound,
   LogOut,
+  Mail,
   Mic,
   Palette,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   User,
   Users,
@@ -15,6 +19,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useVoiceStore } from '../../store/useVoiceStore';
 import { webrtcManager } from '../../services/webrtcManager';
+import { evaluatePasswordStrength } from '../../services/authSecurity';
 import { Avatar } from '../common/Avatar';
 import { AppleSwitch } from '../common/AppleSwitch';
 import type {
@@ -99,8 +104,12 @@ export const UserSettingsModal: React.FC = () => {
   const currentUserId = useAppStore((s) => s.currentUserId);
   const mode = useAppStore((s) => s.mode);
   const updateMyProfile = useAppStore((s) => s.updateMyProfile);
+  const sendEmailVerification = useAppStore((s) => s.sendEmailVerification);
+  const verifyEmailCode = useAppStore((s) => s.verifyEmailCode);
+  const changeAccountPassword = useAppStore((s) => s.changeAccountPassword);
   const switchSandboxUser = useAppStore((s) => s.switchSandboxUser);
   const logout = useAppStore((s) => s.logout);
+  const settingsInitialTab = useUIStore((s) => s.settingsInitialTab);
 
   const theme = useUIStore((s) => s.theme);
   const accentColor = useUIStore((s) => s.accentColor);
@@ -148,7 +157,9 @@ export const UserSettingsModal: React.FC = () => {
 
   const me = currentUserId ? users[currentUserId] : undefined;
 
-  const [tab, setTab] = useState<'appearance' | 'profile' | 'voice' | 'sandbox'>('appearance');
+  const [tab, setTab] = useState<'appearance' | 'profile' | 'security' | 'voice' | 'sandbox'>(
+    settingsInitialTab || 'appearance'
+  );
   const [displayName, setDisplayName] = useState(me?.displayName || '');
   const [bio, setBio] = useState(me?.bio || '');
   const [customStatus, setCustomStatus] = useState(me?.customStatus || '');
@@ -158,7 +169,22 @@ export const UserSettingsModal: React.FC = () => {
   const [bannerAnimated, setBannerAnimated] = useState(Boolean(me?.bannerAnimated));
   const [capturingPtt, setCapturingPtt] = useState(false);
 
+  // Account & Security state
+  const [emailDraft, setEmailDraft] = useState(me?.email || '');
+  const [sandboxVerifyCode, setSandboxVerifyCode] = useState<string | null>(null);
+  const [verifyCodeInput, setVerifyCodeInput] = useState('');
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [currentPw, setCurrentPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwError, setPwError] = useState<string | null>(null);
+  const [pwBusy, setPwBusy] = useState(false);
+
   const [turnDraft, setTurnDraft] = useState(turnConfig);
+
+  useEffect(() => {
+    setTab(settingsInitialTab || 'appearance');
+  }, [settingsInitialTab]);
 
   useEffect(() => {
     if (!me) return;
@@ -169,6 +195,7 @@ export const UserSettingsModal: React.FC = () => {
     setAvatarAnimated(Boolean(me.avatarAnimated));
     setBannerStyle(me.bannerStyle || BANNER_PRESETS[0]);
     setBannerAnimated(Boolean(me.bannerAnimated));
+    setEmailDraft(me.email || '');
   }, [currentUserId, me?.id]);
 
   useEffect(() => {
@@ -275,6 +302,7 @@ export const UserSettingsModal: React.FC = () => {
             {[
               { id: 'appearance', label: 'Studio & Themes', icon: Palette },
               { id: 'profile', label: 'Profile & Banner', icon: User },
+              { id: 'security', label: 'Account & Security', icon: ShieldCheck },
               { id: 'voice', label: 'Voice & Audio', icon: Mic },
               ...(mode === 'local'
                 ? [{ id: 'sandbox', label: 'Switch Account', icon: Users }]
@@ -773,6 +801,222 @@ export const UserSettingsModal: React.FC = () => {
                 </button>
               </form>
             )}
+
+            {tab === 'security' && (() => {
+              const newStrength = evaluatePasswordStrength(newPw);
+              return (
+                <div className="space-y-5">
+                  {/* Email Verification Card */}
+                  <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-hearth-accent" />
+                        <span className="text-xs font-semibold">Email &amp; Verification</span>
+                      </div>
+                      {me.emailVerified ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-[#30d158]/15 text-[#30d158] font-semibold">
+                          <BadgeCheck className="w-3.5 h-3.5" />
+                          Verified
+                        </span>
+                      ) : (
+                        <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#ff9f0a]/15 text-[#ff9f0a] font-semibold">
+                          Unverified
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="email"
+                        value={emailDraft}
+                        onChange={(e) => setEmailDraft(e.target.value)}
+                        placeholder="you@example.com"
+                        className="flex-1 px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setVerifyError(null);
+                          const res = await sendEmailVerification(emailDraft.trim());
+                          if (!res.ok) {
+                            setVerifyError(res.error || 'Could not send verification code.');
+                            return;
+                          }
+                          if (res.sandboxCode) {
+                            setSandboxVerifyCode(res.sandboxCode);
+                            showToast(`Verification code sent to ${res.email}!`, 'success');
+                          } else {
+                            showToast('Verification email sent! Check your inbox.', 'success');
+                          }
+                        }}
+                        className="px-4 py-2 rounded-full bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold shrink-0 apple-press"
+                      >
+                        {me.emailVerified && emailDraft.trim().toLowerCase() === me.email?.toLowerCase()
+                          ? 'Re-verify Email'
+                          : 'Send Verification Code'}
+                      </button>
+                    </div>
+
+                    {sandboxVerifyCode && (
+                      <div className="p-3 rounded-xl bg-hearth-accentSoft/60 border border-hearth-accent/35 space-y-2">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-hearth-accent">
+                            UrChat Sandbox Inbox Code:
+                          </span>
+                          <span
+                            data-testid="settings-sandbox-code"
+                            className="font-mono text-sm font-bold tracking-[0.2em] text-hearth-text"
+                          >
+                            {sandboxVerifyCode}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {(!me.emailVerified || sandboxVerifyCode) && (
+                      <div className="flex gap-2">
+                        <input
+                          value={verifyCodeInput}
+                          onChange={(e) => setVerifyCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="Enter 6-digit code"
+                          inputMode="numeric"
+                          maxLength={6}
+                          className="flex-1 px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs font-mono tracking-widest"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            setVerifyError(null);
+                            const res = await verifyEmailCode(verifyCodeInput);
+                            if (!res.ok) {
+                              setVerifyError(res.error || 'Verification failed.');
+                              return;
+                            }
+                            setVerifyCodeInput('');
+                            setSandboxVerifyCode(null);
+                            showToast('Email verified successfully!', 'success');
+                          }}
+                          className="px-4 py-2 rounded-full bg-[#30d158] hover:opacity-90 text-white text-xs font-semibold shrink-0 apple-press"
+                        >
+                          Verify Code
+                        </button>
+                      </div>
+                    )}
+
+                    {verifyError && <p className="text-xs text-red-400">{verifyError}</p>}
+                  </div>
+
+                  {/* Change / Set Password Card */}
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setPwError(null);
+                      if (newPw.length < 8) {
+                        setPwError('New password must be at least 8 characters.');
+                        return;
+                      }
+                      if (newPw !== confirmPw) {
+                        setPwError('New passwords do not match.');
+                        return;
+                      }
+                      setPwBusy(true);
+                      try {
+                        const res = await changeAccountPassword(currentPw, newPw);
+                        if (!res.ok) {
+                          setPwError(res.error || 'Could not update password.');
+                          return;
+                        }
+                        setCurrentPw('');
+                        setNewPw('');
+                        setConfirmPw('');
+                        showToast('Account password updated (PBKDF2-SHA256)!', 'success');
+                      } finally {
+                        setPwBusy(false);
+                      }
+                    }}
+                    className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <KeyRound className="w-4 h-4 text-hearth-accent" />
+                        <span className="text-xs font-semibold">
+                          {me.hasPassword ? 'Change Account Password' : 'Set Account Password'}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-mono text-hearth-muted">PBKDF2-SHA256</span>
+                    </div>
+
+                    {me.hasPassword && mode === 'local' && (
+                      <div className="space-y-1">
+                        <label className="text-[11px] text-hearth-muted">Current Password</label>
+                        <input
+                          type="password"
+                          value={currentPw}
+                          onChange={(e) => setCurrentPw(e.target.value)}
+                          placeholder="Enter current password"
+                          required
+                          className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                        />
+                      </div>
+                    )}
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-hearth-muted">New Password</label>
+                      <input
+                        type="password"
+                        value={newPw}
+                        onChange={(e) => setNewPw(e.target.value)}
+                        placeholder="At least 8 characters"
+                        required
+                        minLength={8}
+                        className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                      />
+                      {newPw.length > 0 && (
+                        <div className="flex items-center gap-2 pt-1">
+                          <div className="flex-1 grid grid-cols-4 gap-1">
+                            {[1, 2, 3, 4].map((seg) => (
+                              <div
+                                key={seg}
+                                className="h-1 rounded-full"
+                                style={{
+                                  backgroundColor:
+                                    seg <= newStrength.score ? newStrength.color : 'rgba(142,142,147,0.2)',
+                                }}
+                              />
+                            ))}
+                          </div>
+                          <span className="text-[10px] font-semibold" style={{ color: newStrength.color }}>
+                            {newStrength.label}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[11px] text-hearth-muted">Confirm New Password</label>
+                      <input
+                        type="password"
+                        value={confirmPw}
+                        onChange={(e) => setConfirmPw(e.target.value)}
+                        placeholder="Re-enter new password"
+                        required
+                        className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
+                      />
+                    </div>
+
+                    {pwError && <p className="text-xs text-red-400">{pwError}</p>}
+
+                    <button
+                      type="submit"
+                      disabled={pwBusy}
+                      className="px-5 py-2 rounded-full bg-hearth-accent hover:bg-hearth-accentHover disabled:opacity-50 text-white text-xs font-semibold apple-press shadow-glow"
+                    >
+                      {pwBusy ? 'Updating...' : me.hasPassword ? 'Update Password' : 'Save Password'}
+                    </button>
+                  </form>
+                </div>
+              );
+            })()}
 
             {tab === 'voice' && (
               <div className="space-y-4">

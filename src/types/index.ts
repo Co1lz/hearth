@@ -39,12 +39,26 @@ export type PermissionKey =
   | 'manage_roles'
   | 'create_invites';
 
+export interface PendingEmailVerification {
+  email: string;
+  codeHash: string;
+  codeSalt: string;
+  expiresAt: string;
+  sentAt: string;
+}
+
 export interface UserProfile {
   id: string;
   username: string;
   displayName: string;
   friendCode: string; // e.g. UC-7K4M-9P2X
   email?: string;
+  emailVerified?: boolean;
+  emailVerifiedAt?: string;
+  hasPassword?: boolean;
+  passwordHash?: string;
+  passwordSalt?: string;
+  pendingVerification?: PendingEmailVerification | null;
   avatarUrl: string;
   avatarAnimated?: boolean;
   bannerStyle: string;

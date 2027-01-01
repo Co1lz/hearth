@@ -45,7 +45,9 @@ export interface DataAdapter {
   registerLocalAccount?(input: {
     username: string;
     displayName: string;
-    email?: string;
+    email: string;
+    password: string;
+    emailVerified?: boolean;
     avatarUrl: string;
     avatarAnimated: boolean;
     bannerStyle: string;
@@ -53,11 +55,29 @@ export interface DataAdapter {
     bio: string;
     customStatus?: string;
     accentColor?: string;
-  }): Promise<{ ok: boolean; userId?: string; error?: string }>;
-  loginLocalAccount?(identifier: string): Promise<{ ok: boolean; userId?: string; error?: string }>;
+  }): Promise<{ ok: boolean; userId?: string; verificationCode?: string; error?: string }>;
+  loginLocalAccount?(
+    identifier: string,
+    password?: string,
+    allowDemoBypass?: boolean
+  ): Promise<{ ok: boolean; userId?: string; error?: string }>;
   logoutLocalAccount?(): Promise<void>;
+  sendEmailVerification?(
+    userId: string,
+    newEmail?: string
+  ): Promise<{ ok: boolean; sandboxCode?: string; email?: string; error?: string }>;
+  verifyEmailCode?(
+    userId: string,
+    code: string
+  ): Promise<{ ok: boolean; error?: string }>;
+  changeAccountPassword?(
+    userId: string,
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }>;
   signIn?(email: string, password: string): Promise<UserProfile>;
-  signUp?(email: string, password: string, username: string, displayName: string): Promise<UserProfile>;
+  signUp?(email: string, password: string, username: string, displayName: string): Promise<{ profile?: UserProfile; needsEmailVerification?: boolean }>;
+  resendCloudVerification?(email: string): Promise<{ ok: boolean; error?: string }>;
   signOut?(): Promise<void>;
 
   updateProfile(userId: string, patch: Partial<UserProfile>): Promise<void>;

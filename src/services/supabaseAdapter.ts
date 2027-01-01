@@ -426,20 +426,56 @@ export class SupabaseAdapter implements DataAdapter {
     return snap.users[data.user.id];
   }
 
-  async signUp(email: string, password: string, username: string, displayName: string): Promise<UserProfile> {
+  async signUp(
+    email: string,
+    password: string,
+    username: string,
+    displayName: string
+  ): Promise<{ profile?: UserProfile; needsEmailVerification?: boolean }> {
     const { data, error } = await this.client.auth.signUp({
       email,
       password,
-      options: { data: { username, display_name: displayName } },
+      options: {
+        emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+        data: { username, display_name: displayName },
+      },
     });
     if (error || !data.user) throw new Error(error?.message || 'Sign up failed');
+
+    // If Supabase has Confirm Email enabled, session will be null until verified
+    if (!data.session) {
+      return { needsEmailVerification: true };
+    }
+
     this.currentUserId = data.user.id;
     const { publicKeyJwk } = await ensureUserE2EEKeyPair(data.user.id);
-    await this.client.from('profiles').upsert({ id: data.user.id, username, display_name: displayName, public_key_jwk: publicKeyJwk });
+    await this.client
+      .from('profiles')
+      .upsert({ id: data.user.id, username, display_name: displayName, public_key_jwk: publicKeyJwk });
     await this.setupRealtime();
     const snap = await this.fetchSnapshot();
     this.emit({ type: 'snapshot:sync', snapshot: snap });
-    return snap.users[data.user.id];
+    return { profile: snap.users[data.user.id], needsEmailVerification: false };
+  }
+
+  async resendCloudVerification(email: string): Promise<{ ok: boolean; error?: string }> {
+    const { error } = await this.client.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: `${window.location.origin}${window.location.pathname}` },
+    });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  }
+
+  async changeAccountPassword(
+    _userId: string,
+    _currentPassword: string,
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const { error } = await this.client.auth.updateUser({ password: newPassword });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
   }
 
   async signOut(): Promise<void> {

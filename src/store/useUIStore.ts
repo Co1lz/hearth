@@ -76,6 +76,7 @@ interface UIState extends AppearancePrefs {
 
   mobileDrawer: 'none' | 'left' | 'right';
   activeModal: ActiveModal;
+  settingsInitialTab: 'appearance' | 'profile' | 'security' | 'voice' | 'sandbox';
   pendingExternalUrl: string | null;
   profilePopoverUserId: string | null;
   reportDraft: ReportDraft | null;
@@ -103,6 +104,7 @@ interface UIState extends AppearancePrefs {
 
   setMobileDrawer: (drawer: 'none' | 'left' | 'right') => void;
   openModal: (modal: ActiveModal) => void;
+  openSettingsTab: (tab: 'appearance' | 'profile' | 'security' | 'voice' | 'sandbox') => void;
   closeModal: () => void;
   setPendingExternalUrl: (url: string | null) => void;
   setProfilePopoverUserId: (userId: string | null) => void;
@@ -200,6 +202,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   mobileDrawer: 'none',
   activeModal: null,
+  settingsInitialTab: 'appearance',
   pendingExternalUrl: null,
   profilePopoverUserId: null,
   reportDraft: null,
@@ -323,6 +326,7 @@ export const useUIStore = create<UIState>((set, get) => ({
 
   setMobileDrawer: (mobileDrawer) => set({ mobileDrawer }),
   openModal: (activeModal) => set({ activeModal }),
+  openSettingsTab: (settingsInitialTab) => set({ activeModal: 'user-settings', settingsInitialTab }),
   closeModal: () => set({ activeModal: null }),
   setPendingExternalUrl: (pendingExternalUrl) => set({ pendingExternalUrl }),
   setProfilePopoverUserId: (profilePopoverUserId) => set({ profilePopoverUserId }),

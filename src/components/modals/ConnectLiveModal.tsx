@@ -28,6 +28,7 @@ export const ConnectLiveModal: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingCloudEmail, setPendingCloudEmail] = useState<string | null>(null);
 
   const me = currentUserId ? users[currentUserId] : undefined;
 
@@ -64,12 +65,17 @@ export const ConnectLiveModal: React.FC = () => {
         showToast('Signed in to Live Cloud!', 'success');
         closeModal();
       } else if (authTab === 'signup' && adapter.signUp) {
-        await adapter.signUp(
+        const res = await adapter.signUp(
           email,
           password,
           username.trim() || email.split('@')[0],
           displayName.trim() || username.trim() || email.split('@')[0]
         );
+        if (res.needsEmailVerification) {
+          setPendingCloudEmail(email.trim());
+          showToast('Verification email sent! Check your inbox to confirm your account.', 'success');
+          return;
+        }
         await bootWithAdapter(new SupabaseAdapter());
         showToast('Account created & signed in!', 'success');
         closeModal();
@@ -290,6 +296,28 @@ export const ConnectLiveModal: React.FC = () => {
                   </form>
                 </>
               )}
+            </div>
+          )}
+
+          {pendingCloudEmail && (
+            <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs space-y-2">
+              <div className="font-semibold">Check your inbox to verify {pendingCloudEmail}</div>
+              <p className="opacity-85">
+                Click the confirmation link Supabase emailed you, then sign in above.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const adapter = getActiveAdapter();
+                  if (!adapter?.resendCloudVerification) return;
+                  const res = await adapter.resendCloudVerification(pendingCloudEmail);
+                  if (res.ok) showToast('Resent verification email!', 'success');
+                  else showToast(res.error || 'Could not resend email.', 'danger');
+                }}
+                className="px-3 py-1 rounded-full bg-emerald-500/25 hover:bg-emerald-500/35 text-emerald-200 font-semibold"
+              >
+                Resend Verification Email
+              </button>
             </div>
           )}
 

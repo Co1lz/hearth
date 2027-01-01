@@ -3,6 +3,7 @@ import {
   Bookmark,
   Check,
   Copy,
+  MailWarning,
   MessageSquare,
   Palette,
   Plus,
@@ -36,6 +37,7 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
   const removeFriend = useAppStore((s) => s.removeFriend);
 
   const openModal = useUIStore((s) => s.openModal);
+  const openSettingsTab = useUIStore((s) => s.openSettingsTab);
   const setProfilePopoverUserId = useUIStore((s) => s.setProfilePopoverUserId);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -126,7 +128,7 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => openModal('user-settings')}
+            onClick={() => openSettingsTab('appearance')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-hearth-input border border-hearth-border hover:bg-hearth-hover text-xs font-medium apple-press"
             title="UrChat Studio (Themes, Wallpapers & Fonts)"
           >
@@ -167,6 +169,27 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
       </div>
 
       <div className="p-3.5 sm:p-5 max-w-4xl w-full mx-auto space-y-5 sm:space-y-6">
+        {/* Unverified Email Reminder Banner */}
+        {!me.emailVerified && (
+          <div className="rounded-2xl px-4 py-3 border border-[#ff9f0a]/35 bg-[#ff9f0a]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 text-xs">
+              <MailWarning className="w-4 h-4 text-[#ff9f0a] shrink-0" />
+              <span>
+                Verify your email{' '}
+                {me.email ? <strong className="font-mono">{me.email}</strong> : ''} to secure your
+                UrChat account.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => openSettingsTab('security')}
+              className="px-3.5 py-1.5 rounded-full bg-[#ff9f0a] hover:opacity-90 text-black text-xs font-semibold shrink-0 apple-press"
+            >
+              Verify Now
+            </button>
+          </div>
+        )}
+
         {/* Personal Friend Code Card */}
         <div className="rounded-[22px] p-4 sm:p-5 border border-hearth-border apple-glass flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">

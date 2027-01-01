@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  BadgeCheck,
   Ban,
   Clock,
   Flag,
@@ -138,8 +139,13 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
           </div>
 
           <div className="space-y-0.5">
-            <div className="font-bold text-base flex items-center gap-2">
+            <div className="font-bold text-base flex items-center gap-1.5">
               <span>{user.displayName}</span>
+              {user.emailVerified && !user.isBot && (
+                <span title="Verified Email">
+                  <BadgeCheck className="w-4 h-4 text-[#30d158]" />
+                </span>
+              )}
               {user.isBot && (
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-hearth-accent/20 text-hearth-accent font-bold">
                   SAFETY BOT

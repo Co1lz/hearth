@@ -79,7 +79,9 @@ interface AppState {
   registerLocalAccount: (input: {
     username: string;
     displayName: string;
-    email?: string;
+    email: string;
+    password: string;
+    emailVerified?: boolean;
     avatarUrl: string;
     avatarAnimated: boolean;
     bannerStyle: string;
@@ -87,8 +89,20 @@ interface AppState {
     bio: string;
     customStatus?: string;
     accentColor?: string;
-  }) => Promise<{ ok: boolean; userId?: string; error?: string }>;
-  loginLocalAccount: (identifier: string) => Promise<{ ok: boolean; userId?: string; error?: string }>;
+  }) => Promise<{ ok: boolean; userId?: string; verificationCode?: string; error?: string }>;
+  loginLocalAccount: (
+    identifier: string,
+    password?: string,
+    allowDemoBypass?: boolean
+  ) => Promise<{ ok: boolean; userId?: string; error?: string }>;
+  sendEmailVerification: (
+    newEmail?: string
+  ) => Promise<{ ok: boolean; sandboxCode?: string; email?: string; error?: string }>;
+  verifyEmailCode: (code: string) => Promise<{ ok: boolean; error?: string }>;
+  changeAccountPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
   updateMyProfile: (patch: Partial<UserProfile>) => Promise<void>;
   rotateMyE2EEKeys: () => Promise<void>;
@@ -314,15 +328,45 @@ export const useAppStore = create<AppState>((set, get) => ({
     return res;
   },
 
-  loginLocalAccount: async (identifier) => {
+  loginLocalAccount: async (identifier, password, allowDemoBypass) => {
     if (!activeAdapter?.loginLocalAccount) {
       return { ok: false, error: 'Use Connect Cloud Server to sign in.' };
     }
-    const res = await activeAdapter.loginLocalAccount(identifier);
+    const res = await activeAdapter.loginLocalAccount(identifier, password, allowDemoBypass);
     if (res.ok && res.userId) {
       set({ currentUserId: res.userId });
     }
     return res;
+  },
+
+  sendEmailVerification: async (newEmail) => {
+    const u = get().currentUserId;
+    if (!activeAdapter || !u) return { ok: false, error: 'Not signed in.' };
+    if (activeAdapter.sendEmailVerification) {
+      return activeAdapter.sendEmailVerification(u, newEmail);
+    }
+    if (activeAdapter.resendCloudVerification) {
+      const targetEmail = newEmail || get().users[u]?.email;
+      if (!targetEmail) return { ok: false, error: 'No email address on file.' };
+      return activeAdapter.resendCloudVerification(targetEmail);
+    }
+    return { ok: false, error: 'Email verification is unavailable in this mode.' };
+  },
+
+  verifyEmailCode: async (code) => {
+    const u = get().currentUserId;
+    if (!activeAdapter?.verifyEmailCode || !u) {
+      return { ok: false, error: 'Verification unavailable.' };
+    }
+    return activeAdapter.verifyEmailCode(u, code);
+  },
+
+  changeAccountPassword: async (currentPassword, newPassword) => {
+    const u = get().currentUserId;
+    if (!activeAdapter?.changeAccountPassword || !u) {
+      return { ok: false, error: 'Password changes are unavailable in this mode.' };
+    }
+    return activeAdapter.changeAccountPassword(u, currentPassword, newPassword);
   },
 
   logout: async () => {

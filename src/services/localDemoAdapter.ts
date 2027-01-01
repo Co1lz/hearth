@@ -26,6 +26,7 @@ import type {
 import type { AdapterEvent, AdapterListener, DataAdapter } from './adapter';
 import { createSeedSnapshot, DEFAULT_SOUNDBOARD } from './seedData';
 import { ensureUserE2EEKeyPair } from './cryptoE2EE';
+import { generateVerificationCode, hashSecret, verifySecret } from './authSecurity';
 import { generateFriendCode, generateInviteCode, uid } from '../utils/format';
 
 const STORAGE_KEY = 'urchat_sandbox_snapshot_v2';
@@ -134,7 +135,9 @@ export class LocalDemoAdapter implements DataAdapter {
   async registerLocalAccount(input: {
     username: string;
     displayName: string;
-    email?: string;
+    email: string;
+    password: string;
+    emailVerified?: boolean;
     avatarUrl: string;
     avatarAnimated: boolean;
     bannerStyle: string;
@@ -142,22 +145,57 @@ export class LocalDemoAdapter implements DataAdapter {
     bio: string;
     customStatus?: string;
     accentColor?: string;
-  }): Promise<{ ok: boolean; userId?: string; error?: string }> {
+  }): Promise<{ ok: boolean; userId?: string; verificationCode?: string; error?: string }> {
     const clean = input.username.trim().toLowerCase().replace(/^@+/, '');
+    const cleanEmail = input.email.trim().toLowerCase();
     const exists = Object.values(this.snapshot.users).some(
       (u) => u.username.toLowerCase() === clean
     );
     if (exists) return { ok: false, error: `Username @${clean} is already taken.` };
 
+    const emailTaken = Object.values(this.snapshot.users).some(
+      (u) => u.email && u.email.toLowerCase() === cleanEmail
+    );
+    if (emailTaken) return { ok: false, error: `An account with ${cleanEmail} already exists.` };
+
+    if (!input.password || input.password.length < 8) {
+      return { ok: false, error: 'Password must be at least 8 characters.' };
+    }
+
     const userId = uid('usr');
-    const { publicKeyJwk } = await ensureUserE2EEKeyPair(userId);
+    const [{ publicKeyJwk }, pwHashed] = await Promise.all([
+      ensureUserE2EEKeyPair(userId),
+      hashSecret(input.password),
+    ]);
+
     const nowIso = new Date().toISOString();
+    let verificationCode: string | undefined;
+    let pendingVerification = null;
+
+    if (!input.emailVerified) {
+      verificationCode = generateVerificationCode();
+      const codeHashed = await hashSecret(verificationCode);
+      pendingVerification = {
+        email: cleanEmail,
+        codeHash: codeHashed.hash,
+        codeSalt: codeHashed.salt,
+        sentAt: nowIso,
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      };
+    }
+
     const profile: UserProfile = {
       id: userId,
       username: clean,
       displayName: input.displayName.trim(),
       friendCode: generateFriendCode(),
-      email: input.email?.trim() || undefined,
+      email: cleanEmail,
+      emailVerified: Boolean(input.emailVerified),
+      emailVerifiedAt: input.emailVerified ? nowIso : undefined,
+      hasPassword: true,
+      passwordHash: pwHashed.hash,
+      passwordSalt: pwHashed.salt,
+      pendingVerification,
       avatarUrl: input.avatarUrl || '🦊',
       avatarAnimated: input.avatarAnimated,
       bannerStyle: input.bannerStyle,
@@ -177,11 +215,13 @@ export class LocalDemoAdapter implements DataAdapter {
     this.currentUserId = userId;
     sessionStorage.setItem(USER_SESSION_KEY, userId);
     this.persistAndBroadcast();
-    return { ok: true, userId };
+    return { ok: true, userId, verificationCode };
   }
 
   async loginLocalAccount(
-    identifier: string
+    identifier: string,
+    password?: string,
+    allowDemoBypass = false
   ): Promise<{ ok: boolean; userId?: string; error?: string }> {
     const q = identifier.trim().toLowerCase().replace(/^@+/, '');
     const match = Object.values(this.snapshot.users).find(
@@ -194,6 +234,20 @@ export class LocalDemoAdapter implements DataAdapter {
     if (!match) {
       return { ok: false, error: 'No account found with that username or email.' };
     }
+
+    const isDemoProfile = ['usr_alex', 'usr_maya', 'usr_kai'].includes(match.id);
+    if (match.passwordHash && match.passwordSalt) {
+      if (!password) {
+        return { ok: false, error: 'Please enter your password to sign in.' };
+      }
+      const valid = await verifySecret(password, match.passwordHash, match.passwordSalt);
+      if (!valid) {
+        return { ok: false, error: 'Incorrect password. Please try again.' };
+      }
+    } else if (!allowDemoBypass && !isDemoProfile) {
+      return { ok: false, error: 'Password required.' };
+    }
+
     this.currentUserId = match.id;
     sessionStorage.setItem(USER_SESSION_KEY, match.id);
     if (!match.publicKeyJwk) {
@@ -202,6 +256,101 @@ export class LocalDemoAdapter implements DataAdapter {
       this.persistAndBroadcast();
     }
     return { ok: true, userId: match.id };
+  }
+
+  async sendEmailVerification(
+    userId: string,
+    newEmail?: string
+  ): Promise<{ ok: boolean; sandboxCode?: string; email?: string; error?: string }> {
+    const user = this.snapshot.users[userId];
+    if (!user) return { ok: false, error: 'Account not found.' };
+
+    const targetEmail = (newEmail ?? user.email ?? '').trim().toLowerCase();
+    if (!targetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      return { ok: false, error: 'Please enter a valid email address.' };
+    }
+
+    const takenByOther = Object.values(this.snapshot.users).some(
+      (u) => u.id !== userId && u.email && u.email.toLowerCase() === targetEmail
+    );
+    if (takenByOther) {
+      return { ok: false, error: 'That email is already linked to another account.' };
+    }
+
+    const code = generateVerificationCode();
+    const hashed = await hashSecret(code);
+    const nowIso = new Date().toISOString();
+
+    const emailChanged = user.email?.toLowerCase() !== targetEmail;
+    this.snapshot.users[userId] = {
+      ...user,
+      email: targetEmail,
+      emailVerified: emailChanged ? false : user.emailVerified,
+      emailVerifiedAt: emailChanged ? undefined : user.emailVerifiedAt,
+      pendingVerification: {
+        email: targetEmail,
+        codeHash: hashed.hash,
+        codeSalt: hashed.salt,
+        sentAt: nowIso,
+        expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+      },
+    };
+    this.persistAndBroadcast();
+    return { ok: true, sandboxCode: code, email: targetEmail };
+  }
+
+  async verifyEmailCode(userId: string, code: string): Promise<{ ok: boolean; error?: string }> {
+    const user = this.snapshot.users[userId];
+    if (!user) return { ok: false, error: 'Account not found.' };
+    const pending = user.pendingVerification;
+    if (!pending) return { ok: false, error: 'No verification code requested. Click Send Code first.' };
+    if (Date.now() > new Date(pending.expiresAt).getTime()) {
+      return { ok: false, error: 'Verification code expired. Please request a new code.' };
+    }
+
+    const cleanCode = code.replace(/\s+/g, '');
+    const valid = await verifySecret(cleanCode, pending.codeHash, pending.codeSalt);
+    if (!valid) {
+      return { ok: false, error: 'Invalid 6-digit verification code. Check your code and try again.' };
+    }
+
+    const nowIso = new Date().toISOString();
+    this.snapshot.users[userId] = {
+      ...user,
+      email: pending.email,
+      emailVerified: true,
+      emailVerifiedAt: nowIso,
+      pendingVerification: null,
+    };
+    this.persistAndBroadcast();
+    return { ok: true };
+  }
+
+  async changeAccountPassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ ok: boolean; error?: string }> {
+    const user = this.snapshot.users[userId];
+    if (!user) return { ok: false, error: 'Account not found.' };
+    if (newPassword.length < 8) {
+      return { ok: false, error: 'New password must be at least 8 characters.' };
+    }
+
+    if (user.passwordHash && user.passwordSalt) {
+      const ok = await verifySecret(currentPassword, user.passwordHash, user.passwordSalt);
+      if (!ok) return { ok: false, error: 'Current password is incorrect.' };
+    }
+
+    const hashed = await hashSecret(newPassword);
+    this.snapshot.users[userId] = {
+      ...user,
+      hasPassword: true,
+      passwordHash: hashed.hash,
+      passwordSalt: hashed.salt,
+    };
+    this.persistAndBroadcast();
+    return { ok: true };
   }
 
   async logoutLocalAccount(): Promise<void> {
