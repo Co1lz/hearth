@@ -43,12 +43,12 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError('Server name is required.');
+      setError('Community name is required.');
       return;
     }
     const srv = await createServer({ name, description, iconUrl, bannerStyle });
     if (srv) {
-      showToast(`Created "${srv.name}" with Zero-Nitro unlocked!`, 'success');
+      showToast(`Created "${srv.name}" — every feature unlocked free!`, 'success');
       closeModal();
       onServerEntered(srv.id);
     }
@@ -63,7 +63,7 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
     }
     const res = await joinServerByInvite(inviteCode);
     if (!res.ok || !res.serverId) {
-      setError(res.error || 'Could not join server.');
+      setError(res.error || 'Could not join community.');
       return;
     }
     showToast('Joined community!', 'success');
@@ -88,7 +88,8 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
           <button
             type="button"
             onClick={closeModal}
-            className="p-1 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
+            aria-label="Close Communities dialog"
+            className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
           >
             <X className="w-4 h-4" />
           </button>
@@ -108,7 +109,7 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
             }`}
           >
             <Plus className="w-3.5 h-3.5 inline mr-1" />
-            Create Server
+            New Community
           </button>
           <button
             type="button"
@@ -141,13 +142,13 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
                 )}
               </div>
               <div className="text-white drop-shadow">
-                <div className="font-bold text-sm">{name || 'Your New Server'}</div>
-                <div className="text-[11px] opacity-85">All features free • 1080p60 Voice</div>
+                <div className="font-bold text-sm">{name || 'Your New Community'}</div>
+                <div className="text-[11px] opacity-85">All features free • 1080p60 Live Rooms</div>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-hearth-muted">Server Name</label>
+              <label className="text-xs font-medium text-hearth-muted">Community Name</label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -200,10 +201,11 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-hearth-muted">Banner Style</label>
               <div className="grid grid-cols-4 gap-2">
-                {BANNER_PRESETS.map((b) => (
+                {BANNER_PRESETS.map((b, idx) => (
                   <button
                     key={b}
                     type="button"
+                    aria-label={`Select banner style ${idx + 1}`}
                     onClick={() => setBannerStyle(b)}
                     style={{ background: b }}
                     className={`h-8 rounded-lg border-2 ${
@@ -218,9 +220,9 @@ export const CreateJoinServerModal: React.FC<CreateJoinServerModalProps> = ({
 
             <button
               type="submit"
-              className="w-full py-2.5 rounded-xl bg-hearth-accent hover:bg-hearth-accentHover text-white text-sm font-semibold transition"
+              className="w-full py-2.5 rounded-full bg-hearth-accent hover:bg-hearth-accentHover text-white text-sm font-semibold apple-press shadow-glow"
             >
-              Create Server
+              Create Community
             </button>
           </form>
         ) : (

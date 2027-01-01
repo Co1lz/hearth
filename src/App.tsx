@@ -160,8 +160,8 @@ function WorkspaceShell() {
   const mobileTitle = activeChannel
     ? `${activeChannel.type === 'voice' ? '🔊 ' : '#'}${activeChannel.name}`
     : activeDmThread
-    ? activeDmThread.name || dmPeer?.displayName || 'Direct Message'
-    : 'Direct Messages';
+    ? activeDmThread.name || dmPeer?.displayName || 'Private Chat'
+    : 'Friends & Chats';
 
   return (
     <div
@@ -176,10 +176,12 @@ function WorkspaceShell() {
           <div onClick={() => setMobileDrawer('none')} className="lg:hidden fixed inset-0 bg-black/60 z-30" />
         )}
 
-        {/* Left: Server Rail + Channel Sidebar */}
+        {/* Left: Community Rail + Sidebar */}
         <div
-          className={`flex h-full z-40 transition-transform duration-200 lg:static lg:translate-x-0 fixed inset-y-0 left-0 ${
-            mobileDrawer === 'left' ? 'translate-x-0' : '-translate-x-full'
+          className={`flex h-full z-40 transition-transform duration-200 lg:static lg:translate-x-0 lg:visible lg:pointer-events-auto fixed inset-y-0 left-0 ${
+            mobileDrawer === 'left'
+              ? 'translate-x-0 visible pointer-events-auto'
+              : '-translate-x-full invisible pointer-events-none'
           }`}
         >
           <ServerRail

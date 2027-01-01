@@ -199,7 +199,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               isDm,
             });
             onClearReply();
-            showToast('Voice note sent!', 'success');
+            showToast('Audio clip sent!', 'success');
           }
         };
         reader.readAsDataURL(blob);
@@ -212,7 +212,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         setRecordSecs((s) => s + 1);
       }, 1000);
     } catch {
-      showToast('Microphone permission denied — enable mic access to record voice notes.', 'danger');
+      showToast('Microphone permission denied — enable mic access to record audio clips.', 'danger');
     }
   };
 
@@ -254,7 +254,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
       return;
     }
     if (slowmodeRemMs > 0) {
-      setErrorMsg(`Slowmode active: wait ${formatRemainingMs(slowmodeRemMs)}.`);
+      setErrorMsg(`Cooldown active: wait ${formatRemainingMs(slowmodeRemMs)}.`);
       return;
     }
 
@@ -269,7 +269,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           serverId: server.id,
           targetUserId: currentUserId,
           messageSnippet: trimmed.slice(0, 140),
-          reason: `AutoMod Flag: ${verdict.reason}`,
+          reason: `Chat Guard Flag: ${verdict.reason}`,
         });
       }
     }
@@ -563,7 +563,7 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
               {customEmojis.length > 0 && (
                 <div>
                   <div className="text-[10px] font-semibold uppercase tracking-wider text-hearth-muted mb-1">
-                    Server Emoji
+                    Custom Stickers
                   </div>
                   <div className="grid grid-cols-5 gap-1.5">
                     {customEmojis.map((ce) => (
@@ -591,7 +591,8 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
           type="button"
           onClick={recording ? stopVoiceRecording : startVoiceRecording}
           disabled={timedOut}
-          title={recording ? 'Stop & send voice note' : 'Record voice note'}
+          title={recording ? 'Stop & send audio clip' : 'Record audio clip'}
+          aria-label={recording ? 'Stop and send audio clip' : 'Record audio clip'}
           className={`p-2 rounded-full transition shrink-0 mb-0.5 flex items-center gap-1 apple-press ${
             recording
               ? 'bg-[#ff453a] text-white px-2.5 animate-pulse'

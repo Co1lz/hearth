@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Bookmark,
   Clock,
   Hash,
   KeyRound,
@@ -8,7 +9,6 @@ import {
   Pin,
   Search,
   ShieldAlert,
-  Star,
   Users,
 } from 'lucide-react';
 import type { Channel, DmThread, Message, Server } from '../../types';
@@ -48,6 +48,8 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
   const showPinsDrawer = useUIStore((s) => s.showPinsDrawer);
   const showSearchDrawer = useUIStore((s) => s.showSearchDrawer);
   const activeThreadId = useUIStore((s) => s.activeThreadId);
+  const wallpaper = useUIStore((s) => s.wallpaper);
+  const customWallpaperUrl = useUIStore((s) => s.customWallpaperUrl);
   const setShowPinsDrawer = useUIStore((s) => s.setShowPinsDrawer);
   const setShowSearchDrawer = useUIStore((s) => s.setShowSearchDrawer);
   const setActiveThreadId = useUIStore((s) => s.setActiveThreadId);
@@ -95,8 +97,8 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
     await setDmDisappearing(dmThread.id, next.seconds);
     showToast(
       next.seconds > 0
-        ? `Disappearing messages set to ${next.label}.`
-        : 'Disappearing messages turned off.',
+        ? `Vanish Timer set to ${next.label}.`
+        : 'Vanish Timer turned off.',
       'info'
     );
   };
@@ -109,9 +111,34 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
     );
   }
 
+  const wallpaperClass =
+    wallpaper === 'aurora'
+      ? 'urchat-wallpaper-aurora'
+      : wallpaper === 'dots'
+      ? 'urchat-wallpaper-dots'
+      : wallpaper === 'waves'
+      ? 'urchat-wallpaper-waves'
+      : wallpaper === 'mesh'
+      ? 'urchat-wallpaper-mesh'
+      : '';
+
   return (
-    <div className="flex-1 flex min-w-0 h-full bg-hearth-stage">
-      <div className="flex-1 flex flex-col min-w-0 h-full">
+    <div
+      className={`flex-1 flex min-w-0 h-full bg-hearth-stage relative ${wallpaperClass}`}
+      style={
+        wallpaper === 'custom' && customWallpaperUrl
+          ? {
+              backgroundImage: `url(${customWallpaperUrl})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }
+          : undefined
+      }
+    >
+      {wallpaper === 'custom' && customWallpaperUrl && (
+        <div className="pointer-events-none absolute inset-0 bg-hearth-stage/60 backdrop-blur-[2px]" />
+      )}
+      <div className="flex-1 flex flex-col min-w-0 h-full relative z-10">
         {/* Clean Apple Vibrancy Header */}
         <header className="h-14 px-5 border-b border-hearth-border apple-header flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -126,7 +153,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
                 )}
                 <div className="min-w-0">
                   <div className="font-semibold text-[15px] tracking-[-0.015em] truncate flex items-center gap-2">
-                    <span>{dmThread?.name || dmPeer?.displayName || 'Direct Message'}</span>
+                    <span>{dmThread?.name || dmPeer?.displayName || 'Private Chat'}</span>
                     {!isGroupDm && dmThread?.e2eeEnabled && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">
                         <Lock className="w-3 h-3" />
@@ -159,7 +186,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
                     <span>{channel?.name}</span>
                     {channel && channel.slowmodeSeconds > 0 && (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-medium">
-                        Slowmode {channel.slowmodeSeconds}s
+                        Cooldown {channel.slowmodeSeconds}s
                       </span>
                     )}
                   </div>
@@ -177,8 +204,8 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
               <button
                 type="button"
                 onClick={cycleDisappearing}
-                title="Disappearing Messages Timer (click to cycle Off / 30s / 24h / 7d)"
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                title="Vanish Timer (click to cycle Off / 30s / 24h / 7d)"
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium apple-press ${
                   currentDisappearing > 0
                     ? 'bg-[#ff9f0a]/15 text-[#ff9f0a] hover:bg-[#ff9f0a]/25'
                     : 'bg-hearth-elevated text-hearth-muted hover:text-hearth-text'
@@ -186,7 +213,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
               >
                 <Clock className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">
-                  {currentDisappearing > 0 ? disappearingLabel : 'Timer'}
+                  {currentDisappearing > 0 ? disappearingLabel : 'Vanish'}
                 </span>
               </button>
             )}
@@ -227,10 +254,11 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
             <button
               type="button"
               onClick={() => openModal('starred-messages')}
-              title="Starred Messages"
+              title="Saved Bookmarks"
+              aria-label="Saved Bookmarks"
               className="p-2 rounded-lg text-hearth-muted hover:text-[#ff9f0a] hover:bg-hearth-hover transition"
             >
-              <Star className="w-4 h-4" />
+              <Bookmark className="w-4 h-4" />
             </button>
 
             <button
@@ -280,7 +308,7 @@ export const ChatStage: React.FC<ChatStageProps> = ({ server, channel, dmThread 
           <div className="px-4 py-2 bg-red-500/15 border-b border-red-500/30 text-red-300 text-xs flex items-center gap-2 shrink-0">
             <ShieldAlert className="w-4 h-4 text-red-400 shrink-0" />
             <span>
-              <strong>Raid Lockdown Active:</strong> Invites are paused and strict slowmode is enabled.
+              <strong>Shield Lock Active:</strong> Invites are paused and a 15-second cooldown is enabled.
             </span>
           </div>
         )}

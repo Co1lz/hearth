@@ -78,7 +78,7 @@ export const VoiceControlBar: React.FC<VoiceControlBarProps> = ({ onFocusVoiceSt
               : 'bg-hearth-elevated text-hearth-muted'
           }`}
         >
-          <span>PTT: Hold {pttKey}</span>
+          <span>Hold {pttKey} to Talk</span>
           <span>{pttActive ? 'LIVE' : 'IDLE'}</span>
         </div>
       )}

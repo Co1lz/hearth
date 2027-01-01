@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Bookmark,
   Check,
   Copy,
   MessageSquare,
+  Palette,
   Plus,
-  Star,
   UserCheck,
   UserMinus,
   UserPlus,
@@ -125,12 +126,21 @@ export const DmHomeView: React.FC<DmHomeViewProps> = ({ onOpenDm }) => {
         <div className="flex items-center gap-1.5">
           <button
             type="button"
+            onClick={() => openModal('user-settings')}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-hearth-input border border-hearth-border hover:bg-hearth-hover text-xs font-medium apple-press"
+            title="UrChat Studio (Themes, Wallpapers & Fonts)"
+          >
+            <Palette className="w-3.5 h-3.5 text-hearth-accent" />
+            <span className="hidden md:inline">Studio</span>
+          </button>
+          <button
+            type="button"
             onClick={() => openModal('starred-messages')}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-hearth-input border border-hearth-border hover:bg-hearth-hover text-xs font-medium apple-press"
-            title="Starred Messages"
+            title="Saved Bookmarks"
           >
-            <Star className="w-3.5 h-3.5 text-[#ff9f0a]" />
-            <span className="hidden md:inline">Starred</span>
+            <Bookmark className="w-3.5 h-3.5 text-[#ff9f0a]" />
+            <span className="hidden md:inline">Bookmarks</span>
             {starredMessageIds.length > 0 && (
               <span className="text-[10px] px-1.5 rounded-full bg-hearth-accentSoft text-hearth-accent font-semibold">
                 {starredMessageIds.length}

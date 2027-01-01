@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Lock, Star, Trash2, X } from 'lucide-react';
+import { Bookmark, Lock, Trash2, X } from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 import { Avatar } from '../common/Avatar';
@@ -33,7 +33,7 @@ export const StarredMessagesModal: React.FC = () => {
       const peer = peerId ? users[peerId] : undefined;
       const label = isGroup
         ? `${dm?.iconEmoji || '💬'} ${dm?.name || 'Group Chat'}`
-        : `DM with ${peer?.displayName || 'Friend'}`;
+        : `Chat with ${peer?.displayName || 'Friend'}`;
       for (const m of list) {
         if (idSet.has(m.id)) {
           results.push({ msg: m, sourceLabel: label, dmPeerKey: peer?.publicKeyJwk });
@@ -92,13 +92,13 @@ export const StarredMessagesModal: React.FC = () => {
       >
         <div className="px-5 py-4 border-b border-hearth-border flex items-center justify-between shrink-0">
           <div className="font-semibold text-sm flex items-center gap-2">
-            <Star className="w-4 h-4 text-[#ff9f0a] fill-[#ff9f0a]" />
-            Starred Messages ({starredEntries.length})
+            <Bookmark className="w-4 h-4 text-[#ff9f0a] fill-[#ff9f0a]" />
+            Saved Bookmarks ({starredEntries.length})
           </div>
           <button
             type="button"
             onClick={closeModal}
-            aria-label="Close Starred Messages"
+            aria-label="Close Saved Bookmarks"
             className="p-1 rounded-full text-hearth-muted hover:text-hearth-text"
           >
             <X className="w-4 h-4" />
@@ -108,11 +108,11 @@ export const StarredMessagesModal: React.FC = () => {
         <div className="p-4 overflow-y-auto space-y-2.5">
           {starredEntries.length === 0 ? (
             <div className="py-12 text-center space-y-2">
-              <Star className="w-8 h-8 text-hearth-faint mx-auto" />
-              <div className="text-sm font-semibold">No starred messages yet</div>
+              <Bookmark className="w-8 h-8 text-hearth-faint mx-auto" />
+              <div className="text-sm font-semibold">No saved bookmarks yet</div>
               <p className="text-xs text-hearth-muted max-w-xs mx-auto">
-                Hover over any message in a DM, Group, or Community channel and click the star icon
-                to bookmark it here.
+                Hover over any message in a Chat, Group, or Community channel and click Bookmark to
+                keep it here.
               </p>
             </div>
           ) : (
@@ -147,10 +147,10 @@ export const StarredMessagesModal: React.FC = () => {
                         type="button"
                         onClick={async () => {
                           await toggleStarMessage(msg.id);
-                          showToast('Removed from Starred Messages.', 'info');
+                          showToast('Removed bookmark.', 'info');
                         }}
-                        title="Unstar"
-                        aria-label="Unstar message"
+                        title="Remove bookmark"
+                        aria-label="Remove bookmark"
                         className="p-1 rounded-lg text-hearth-muted hover:text-[#ff453a]"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -159,7 +159,7 @@ export const StarredMessagesModal: React.FC = () => {
                   </div>
                   <div className="text-xs text-hearth-text whitespace-pre-wrap break-words">
                     {msg.voiceNote
-                      ? `🎤 Voice Note (${msg.voiceNote.durationSeconds}s)`
+                      ? `🎤 Audio Clip (${msg.voiceNote.durationSeconds}s)`
                       : body || (msg.attachments.length > 0 ? `📎 ${msg.attachments.length} attachment(s)` : '')}
                   </div>
                 </div>

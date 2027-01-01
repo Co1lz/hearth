@@ -35,6 +35,7 @@ export const SafetyCenterModal: React.FC = () => {
           <button
             type="button"
             onClick={closeModal}
+            aria-label="Close Safety and Privacy"
             className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover apple-press"
           >
             <X className="w-4 h-4" />
@@ -47,11 +48,11 @@ export const SafetyCenterModal: React.FC = () => {
             <div className="space-y-1">
               <div className="text-xs font-semibold flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-emerald-400" />
-                DMs from Friends &amp; Mutuals Only (Default ON)
+                Private Chats from Friends Only (Default ON)
               </div>
               <p className="text-[11px] text-hearth-muted">
-                Prevents unsolicited direct messages from strangers outside your friends or shared
-                servers.
+                Prevents unsolicited messages from strangers outside your friends or shared
+                communities.
               </p>
             </div>
             <AppleSwitch

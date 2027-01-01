@@ -16,7 +16,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({ title, subtitle }) => {
       <button
         type="button"
         onClick={() => setMobileDrawer(mobileDrawer === 'left' ? 'none' : 'left')}
-        aria-label="Open servers and channels"
+        aria-label="Open communities and chats"
         className="p-2 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
       >
         <Menu className="w-5 h-5" />

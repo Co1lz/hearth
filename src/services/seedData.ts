@@ -92,7 +92,7 @@ export function createSeedSnapshot(): HearthSnapshot {
       {
         id: 'st_maya_1',
         authorId: 'usr_maya',
-        text: 'Testing end-to-end encrypted chats & voice notes on UrChat today! 🔐✨',
+        text: 'Testing end-to-end encrypted chats & audio clips on UrChat today! 🔐✨',
         backgroundStyle: 'linear-gradient(135deg, #0a84ff, #5e5ce6, #bf5af2)',
         viewedByIds: [],
         createdAt: minsAgo(25),
@@ -145,7 +145,7 @@ export function createSeedSnapshot(): HearthSnapshot {
           channelId: 'dm_alex_maya',
           authorId: 'usr_maya',
           content:
-            'Hey! UrChat has read receipts, voice notes, disappearing messages, and E2EE built in. Try reacting or starring this message!',
+            'Hey! UrChat has read receipts, audio clips, Vanish Timer, and E2EE built in. Try reacting or bookmarking this message!',
           attachments: [],
           reactions: [{ emoji: '❤️', userIds: ['usr_alex'] }],
           readByIds: ['usr_maya', 'usr_alex'],
@@ -158,7 +158,7 @@ export function createSeedSnapshot(): HearthSnapshot {
           id: 'dmsg_grp_1',
           channelId: 'dm_group_squad',
           authorId: 'usr_kai',
-          content: 'No noisy global servers here — just our own groups & communities! 🎉',
+          content: 'No noisy global feeds here — just our own groups & communities! 🎉',
           attachments: [],
           reactions: [{ emoji: '🔥', userIds: ['usr_alex', 'usr_maya'] }],
           readByIds: ['usr_kai', 'usr_alex'],

@@ -134,7 +134,7 @@ export const VoiceStage: React.FC<VoiceStageProps> = ({ server, channel }) => {
               }`}
             >
               <Music className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Soundboard</span>
+              <span className="hidden sm:inline">Audio FX</span>
             </button>
 
             <button

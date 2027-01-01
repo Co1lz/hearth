@@ -59,7 +59,7 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
       rateLimitWindowSeconds: Math.max(1, windowSecs),
       action,
     });
-    showToast('AutoMod safety rules saved & logged to Audit Log.', 'success');
+    showToast('Chat Guard rules saved & logged.', 'success');
   };
 
   return (
@@ -72,14 +72,15 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
         className="w-full max-w-2xl max-h-[90vh] overflow-y-auto apple-modal animate-fade-in"
       >
         <div className="px-5 py-4 border-b border-hearth-border flex items-center justify-between">
-          <div className="font-bold text-sm flex items-center gap-2">
+          <div className="font-semibold text-sm flex items-center gap-2">
             <ShieldAlert className="w-5 h-5 text-red-400" />
-            {server.name} — Safety Engine, AutoMod &amp; Raid Lockdown
+            {server.name} — Community Shield &amp; Chat Guard
           </div>
           <button
             type="button"
             onClick={closeModal}
-            className="p-1 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
+            aria-label="Close Community Shield"
+            className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
           >
             <X className="w-4 h-4" />
           </button>
@@ -95,13 +96,13 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
             }`}
           >
             <div className="space-y-1">
-              <div className="font-bold text-sm flex items-center gap-2 text-red-400">
+              <div className="font-semibold text-sm flex items-center gap-2 text-red-400">
                 <ShieldAlert className="w-4 h-4" />
-                1-Click Raid Lockdown
+                1-Click Shield Lock
               </div>
               <p className="text-xs text-hearth-muted">
-                Instantly pauses all invite joins and enforces strict 15-second slowmode across
-                every text channel in this server.
+                Instantly pauses all invite joins and enforces a 15-second cooldown across every
+                text channel in this community.
               </p>
             </div>
             <button
@@ -111,18 +112,18 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
                 await toggleRaidLockdown(server.id, next);
                 showToast(
                   next
-                    ? 'RAID LOCKDOWN ENGAGED: Invites paused + 15s slowmode enabled.'
-                    : 'Raid Lockdown lifted.',
+                    ? 'Shield Lock engaged: Invites paused + 15s cooldown active.'
+                    : 'Shield Lock lifted.',
                   next ? 'danger' : 'success'
                 );
               }}
-              className={`px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 transition ${
+              className={`px-4 py-2.5 rounded-full text-xs font-semibold shrink-0 apple-press ${
                 server.raidLockdown
                   ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
                   : 'bg-red-600 hover:bg-red-500 text-white'
               }`}
             >
-              {server.raidLockdown ? 'Lift Raid Lockdown' : 'Activate Raid Lockdown'}
+              {server.raidLockdown ? 'Lift Shield Lock' : 'Activate Shield Lock'}
             </button>
           </div>
 
@@ -134,11 +135,11 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
             <div className="flex items-center justify-between">
               <div className="font-bold text-xs uppercase tracking-wider text-hearth-muted flex items-center gap-1.5">
                 <Bot className="w-4 h-4 text-hearth-accent" />
-                AutoMod Filter Engine
+                Chat Guard Filters
               </div>
               <div className="flex items-center gap-2 text-xs font-medium">
                 <span>Enabled</span>
-                <AppleSwitch checked={enabled} onChange={setEnabled} ariaLabel="Enable AutoMod" />
+                <AppleSwitch checked={enabled} onChange={setEnabled} ariaLabel="Enable Chat Guard" />
               </div>
             </div>
 
@@ -149,7 +150,7 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
               <input
                 value={wordsText}
                 onChange={(e) => setWordsText(e.target.value)}
-                placeholder="scam, malware-drop, free-nitro-scam"
+                placeholder="scam, malware-drop, phishing-link"
                 className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
               />
             </div>
@@ -162,7 +163,7 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
                 value={regexText}
                 onChange={(e) => setRegexText(e.target.value)}
                 rows={2}
-                placeholder="\b(dlscord|free-nitro)\.[a-z]{2,}\b"
+                placeholder="\b(phish-site|scam-gift)\.[a-z]{2,}\b"
                 className="w-full px-3 py-2 rounded-xl bg-hearth-elevated border border-hearth-border text-xs font-mono"
               />
             </div>
@@ -210,22 +211,22 @@ export const ServerSafetyModal: React.FC<ServerSafetyModalProps> = ({ server }) 
                 onChange={(e) => setBlockInvites(e.target.checked)}
                 className="accent-indigo-500"
               />
-              Block external server invite links automatically
+              Block external community invite links automatically
             </label>
 
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold"
+              className="px-4 py-2 rounded-full bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold apple-press"
             >
-              Save AutoMod Configuration
+              Save Chat Guard Rules
             </button>
           </form>
 
-          {/* Per-Channel Slowmode */}
+          {/* Per-Channel Cooldown */}
           <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
             <div className="font-bold text-xs uppercase tracking-wider text-hearth-muted flex items-center gap-1.5">
               <Timer className="w-4 h-4 text-amber-400" />
-              Per-Channel Slowmode
+              Per-Channel Cooldown
             </div>
             <div className="space-y-2">
               {textChannels.map((ch) => (

@@ -1,5 +1,13 @@
 import { create } from 'zustand';
-import type { DensityId, ThemeId } from '../types';
+import type {
+  BubbleStyleId,
+  CornerRadiusId,
+  DensityId,
+  FontFamilyId,
+  FontSizeId,
+  ThemeId,
+  WallpaperId,
+} from '../types';
 import { applyAccentCssVars } from '../utils/format';
 
 export type ActiveModal =
@@ -29,11 +37,33 @@ export interface ReportDraft {
   messageSnippet?: string;
 }
 
-interface UIState {
-  theme: ThemeId;
-  accentColor: string;
+interface AppearancePrefs {
   density: DensityId;
   soundEffectsEnabled: boolean;
+  wallpaper: WallpaperId;
+  customWallpaperUrl: string;
+  bubbleStyle: BubbleStyleId;
+  fontFamily: FontFamilyId;
+  fontSize: FontSizeId;
+  cornerRadius: CornerRadiusId;
+  reducedMotion: boolean;
+}
+
+const DEFAULT_APPEARANCE: AppearancePrefs = {
+  density: 'cozy',
+  soundEffectsEnabled: true,
+  wallpaper: 'aurora',
+  customWallpaperUrl: '',
+  bubbleStyle: 'pill',
+  fontFamily: 'system',
+  fontSize: 'md',
+  cornerRadius: 'apple',
+  reducedMotion: false,
+};
+
+interface UIState extends AppearancePrefs {
+  theme: ThemeId;
+  accentColor: string;
 
   showMemberDrawer: boolean;
   rightDrawerTab: 'members' | 'audit' | 'reports';
@@ -53,6 +83,13 @@ interface UIState {
   setAccentColor: (hex: string) => void;
   setDensity: (density: DensityId) => void;
   setSoundEffectsEnabled: (enabled: boolean) => void;
+  setWallpaper: (wallpaper: WallpaperId, customUrl?: string) => void;
+  setBubbleStyle: (style: BubbleStyleId) => void;
+  setFontFamily: (font: FontFamilyId) => void;
+  setFontSize: (size: FontSizeId) => void;
+  setCornerRadius: (radius: CornerRadiusId) => void;
+  setReducedMotion: (reduced: boolean) => void;
+  resetAppearance: () => void;
 
   toggleMemberDrawer: () => void;
   setRightDrawerTab: (tab: 'members' | 'audit' | 'reports') => void;
@@ -71,18 +108,32 @@ interface UIState {
   hydrateTheme: () => void;
 }
 
-const THEME_KEY = 'hearth_theme_v1';
-const ACCENT_KEY = 'hearth_accent_v1';
-const PREF_KEY = 'hearth_ui_prefs_v1';
+const THEME_KEY = 'urchat_theme_v2';
+const ACCENT_KEY = 'urchat_accent_v2';
+const PREF_KEY = 'urchat_ui_prefs_v2';
 
-function loadPrefs(): { density: DensityId; soundEffectsEnabled: boolean } {
+function loadPrefs(): AppearancePrefs {
   try {
     const raw = localStorage.getItem(PREF_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) return { ...DEFAULT_APPEARANCE, ...JSON.parse(raw) };
   } catch {
     // ignore
   }
-  return { density: 'cozy', soundEffectsEnabled: true };
+  return { ...DEFAULT_APPEARANCE };
+}
+
+function savePrefs(prefs: AppearancePrefs) {
+  try {
+    localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+  } catch {
+    // quota fallback if huge custom wallpaper
+    const { customWallpaperUrl: _, ...rest } = prefs;
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify({ ...rest, customWallpaperUrl: '' }));
+    } catch {
+      // ignore
+    }
+  }
 }
 
 const THEME_META_COLOR: Record<ThemeId, string> = {
@@ -90,11 +141,24 @@ const THEME_META_COLOR: Record<ThemeId, string> = {
   oled: '#000000',
   indigo: '#13192e',
   light: '#f5f5f7',
+  frost: '#101b27',
+  forest: '#0e1914',
+  rose: '#1c1118',
+  paper: '#f7f4ec',
 };
 
 function syncThemeMeta(theme: ThemeId) {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEME_META_COLOR[theme]);
+  if (meta) meta.setAttribute('content', THEME_META_COLOR[theme] || '#1c1c1e');
+}
+
+function applyAppearanceToDom(prefs: AppearancePrefs) {
+  if (typeof document === 'undefined') return;
+  const root = document.documentElement;
+  root.setAttribute('data-font', prefs.fontFamily);
+  root.setAttribute('data-font-size', prefs.fontSize);
+  root.setAttribute('data-radius', prefs.cornerRadius);
+  root.setAttribute('data-reduced-motion', prefs.reducedMotion ? 'true' : 'false');
 }
 
 const initialTheme = (localStorage.getItem(THEME_KEY) as ThemeId) || 'slate';
@@ -103,11 +167,24 @@ const initialPrefs = loadPrefs();
 
 let toastTimer: number | null = null;
 
+function extractPrefs(s: UIState): AppearancePrefs {
+  return {
+    density: s.density,
+    soundEffectsEnabled: s.soundEffectsEnabled,
+    wallpaper: s.wallpaper,
+    customWallpaperUrl: s.customWallpaperUrl,
+    bubbleStyle: s.bubbleStyle,
+    fontFamily: s.fontFamily,
+    fontSize: s.fontSize,
+    cornerRadius: s.cornerRadius,
+    reducedMotion: s.reducedMotion,
+  };
+}
+
 export const useUIStore = create<UIState>((set, get) => ({
   theme: initialTheme,
   accentColor: initialAccent,
-  density: initialPrefs.density,
-  soundEffectsEnabled: initialPrefs.soundEffectsEnabled,
+  ...initialPrefs,
 
   showMemberDrawer: true,
   rightDrawerTab: 'members',
@@ -137,13 +214,74 @@ export const useUIStore = create<UIState>((set, get) => ({
   },
 
   setDensity: (density) => {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ density, soundEffectsEnabled: get().soundEffectsEnabled }));
+    const next = { ...extractPrefs(get()), density };
+    savePrefs(next);
+    applyAppearanceToDom(next);
     set({ density });
   },
 
   setSoundEffectsEnabled: (soundEffectsEnabled) => {
-    localStorage.setItem(PREF_KEY, JSON.stringify({ density: get().density, soundEffectsEnabled }));
+    const next = { ...extractPrefs(get()), soundEffectsEnabled };
+    savePrefs(next);
     set({ soundEffectsEnabled });
+  },
+
+  setWallpaper: (wallpaper, customUrl) => {
+    const cur = extractPrefs(get());
+    const next: AppearancePrefs = {
+      ...cur,
+      wallpaper,
+      customWallpaperUrl: customUrl !== undefined ? customUrl : cur.customWallpaperUrl,
+    };
+    savePrefs(next);
+    set({ wallpaper: next.wallpaper, customWallpaperUrl: next.customWallpaperUrl });
+  },
+
+  setBubbleStyle: (bubbleStyle) => {
+    const next = { ...extractPrefs(get()), bubbleStyle };
+    savePrefs(next);
+    set({ bubbleStyle });
+  },
+
+  setFontFamily: (fontFamily) => {
+    const next = { ...extractPrefs(get()), fontFamily };
+    savePrefs(next);
+    applyAppearanceToDom(next);
+    set({ fontFamily });
+  },
+
+  setFontSize: (fontSize) => {
+    const next = { ...extractPrefs(get()), fontSize };
+    savePrefs(next);
+    applyAppearanceToDom(next);
+    set({ fontSize });
+  },
+
+  setCornerRadius: (cornerRadius) => {
+    const next = { ...extractPrefs(get()), cornerRadius };
+    savePrefs(next);
+    applyAppearanceToDom(next);
+    set({ cornerRadius });
+  },
+
+  setReducedMotion: (reducedMotion) => {
+    const next = { ...extractPrefs(get()), reducedMotion };
+    savePrefs(next);
+    applyAppearanceToDom(next);
+    set({ reducedMotion });
+  },
+
+  resetAppearance: () => {
+    const theme: ThemeId = 'slate';
+    const accentColor = '#0a84ff';
+    localStorage.setItem(THEME_KEY, theme);
+    localStorage.setItem(ACCENT_KEY, accentColor);
+    savePrefs(DEFAULT_APPEARANCE);
+    document.documentElement.setAttribute('data-theme', theme);
+    syncThemeMeta(theme);
+    applyAccentCssVars(accentColor);
+    applyAppearanceToDom(DEFAULT_APPEARANCE);
+    set({ theme, accentColor, ...DEFAULT_APPEARANCE });
   },
 
   toggleMemberDrawer: () => set((s) => ({ showMemberDrawer: !s.showMemberDrawer })),
@@ -193,6 +331,7 @@ export const useUIStore = create<UIState>((set, get) => ({
     document.documentElement.setAttribute('data-theme', savedTheme);
     syncThemeMeta(savedTheme);
     applyAccentCssVars(savedAccent);
+    applyAppearanceToDom(prefs);
     set({ theme: savedTheme, accentColor: savedAccent, ...prefs });
   },
 }));

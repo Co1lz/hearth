@@ -71,7 +71,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
   const handleSaveOverview = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateServer(server.id, { name, description, iconUrl, bannerStyle });
-    showToast('Server overview updated.', 'success');
+    showToast('Community overview updated.', 'success');
   };
 
   const togglePerm = (perm: PermissionKey) => {
@@ -146,14 +146,15 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
         className="w-full max-w-3xl max-h-[88vh] apple-modal flex flex-col overflow-hidden animate-fade-in"
       >
         <div className="px-5 py-4 border-b border-hearth-border flex items-center justify-between shrink-0">
-          <div className="font-bold text-sm flex items-center gap-2">
+          <div className="font-semibold text-sm flex items-center gap-2">
             <Settings className="w-4 h-4 text-hearth-accent" />
-            {server.name} — Server Settings
+            {server.name} — Community Settings
           </div>
           <button
             type="button"
             onClick={closeModal}
-            className="p-1 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
+            aria-label="Close Community Settings"
+            className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
           >
             <X className="w-4 h-4" />
           </button>
@@ -164,7 +165,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
             {[
               { id: 'overview', label: 'Overview', icon: Settings },
               { id: 'roles', label: 'Roles & Perms', icon: Shield },
-              { id: 'emojis', label: 'Custom Emoji', icon: Smile },
+              { id: 'emojis', label: 'Custom Stickers', icon: Smile },
               { id: 'invites', label: 'Invites', icon: Link2 },
             ].map((item) => {
               const Icon = item.icon;
@@ -190,7 +191,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
             {tab === 'overview' && (
               <form onSubmit={handleSaveOverview} className="space-y-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-hearth-muted">Server Name</label>
+                  <label className="text-xs font-medium text-hearth-muted">Community Name</label>
                   <input
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -415,7 +416,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
                   className="p-4 rounded-xl bg-hearth-input border border-hearth-border space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold">Upload Custom Emoji (Zero-Nitro Free)</span>
+                    <span className="text-xs font-semibold">Upload Custom Sticker / Emoji (Free Forever)</span>
                     <label className="text-xs text-hearth-accent cursor-pointer hover:underline">
                       Choose Image / GIF / SVG
                       <input
@@ -528,7 +529,7 @@ export const ServerSettingsModal: React.FC<ServerSettingsModalProps> = ({ server
                       className="px-4 py-2 rounded-xl bg-hearth-accent hover:bg-hearth-accentHover disabled:opacity-40 text-white text-xs font-semibold"
                     >
                       {server.raidLockdown
-                        ? 'Invites Paused (Raid Lockdown Active)'
+                        ? 'Invites Paused (Shield Lock Active)'
                         : 'Create & Copy Invite Link'}
                     </button>
                   </div>

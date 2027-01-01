@@ -28,10 +28,12 @@ const BANNER_PRESETS = [
 const ACCENT_PRESETS = ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#64d2ff'];
 
 const THEME_OPTIONS: { id: ThemeId; label: string }[] = [
-  { id: 'slate', label: 'Dark' },
-  { id: 'light', label: 'Light' },
+  { id: 'slate', label: 'Graphite' },
+  { id: 'light', label: 'Daylight' },
   { id: 'oled', label: 'OLED' },
-  { id: 'indigo', label: 'Midnight' },
+  { id: 'frost', label: 'Frost' },
+  { id: 'forest', label: 'Pine' },
+  { id: 'paper', label: 'Paper' },
 ];
 
 export const AuthOnboarding: React.FC = () => {
@@ -450,10 +452,11 @@ export const AuthOnboarding: React.FC = () => {
             <div className="space-y-1.5">
               <span className="text-xs font-medium text-hearth-muted block">Profile Banner</span>
               <div className="grid grid-cols-4 gap-2">
-                {BANNER_PRESETS.map((b) => (
+                {BANNER_PRESETS.map((b, idx) => (
                   <button
                     key={b}
                     type="button"
+                    aria-label={`Choose banner preset ${idx + 1}`}
                     onClick={() => setBannerStyle(b)}
                     style={{ background: b }}
                     className={`h-8 rounded-xl border-2 apple-press ${
@@ -508,6 +511,7 @@ export const AuthOnboarding: React.FC = () => {
                     <button
                       key={hex}
                       type="button"
+                      aria-label={`Choose accent ${hex}`}
                       onClick={() => setAccentColor(hex)}
                       style={{ backgroundColor: hex }}
                       className={`w-5 h-5 rounded-full border-2 transition ${

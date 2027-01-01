@@ -48,14 +48,14 @@ export const MemberDrawer: React.FC<MemberDrawerProps> = ({ activeServerId }) =>
         <div className="text-xs font-semibold uppercase tracking-wider text-hearth-muted mb-3">
           Safety-First Status
         </div>
-        <div className="rounded-xl bg-hearth-elevated border border-hearth-border p-3.5 space-y-2.5 text-xs">
-          <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+        <div className="rounded-2xl bg-hearth-elevated border border-hearth-border p-3.5 space-y-2.5 text-xs">
+          <div className="flex items-center gap-2 text-[#30d158] font-semibold">
             <ShieldAlert className="w-4 h-4" />
-            Zero-Nitro &amp; Private
+            Private &amp; All-Free
           </div>
           <p className="text-hearth-muted leading-relaxed">
-            1-on-1 DMs support native browser Web Crypto E2EE (ECDH P-256 + AES-GCM 256) with verifiable
-            safety numbers.
+            1-on-1 chats support native Web Crypto E2EE (ECDH P-256 + AES-GCM 256) with verifiable
+            safety numbers and Vanish Timer.
           </p>
         </div>
       </aside>
@@ -240,7 +240,7 @@ export const MemberDrawer: React.FC<MemberDrawerProps> = ({ activeServerId }) =>
         {rightDrawerTab === 'reports' && (
           <div className="space-y-2">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted px-1">
-              Server Mod Queue ({openReportsCount} open)
+              Community Queue ({openReportsCount} open)
             </div>
             {reports.length === 0 ? (
               <p className="text-xs text-hearth-muted px-1">

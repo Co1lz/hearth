@@ -11,8 +11,8 @@ interface CreateChannelModalProps {
 
 const CHANNEL_TYPES: { id: ChannelType; label: string; desc: string; icon: React.ComponentType<{ className?: string }>; defaultCat: string }[] = [
   { id: 'text', label: 'Text', desc: 'Chat, polls & threads', icon: Hash, defaultCat: 'Text Channels' },
-  { id: 'forum', label: 'Forum', desc: 'Topics & upvotes', icon: MessageSquare, defaultCat: 'Text Channels' },
-  { id: 'voice', label: 'Voice & Video', desc: 'Calls & 1080p60 screen', icon: Volume2, defaultCat: 'Voice Channels' },
+  { id: 'forum', label: 'Topics', desc: 'Threads & upvotes', icon: MessageSquare, defaultCat: 'Text Channels' },
+  { id: 'voice', label: 'Live Room', desc: 'Voice, video & 1080p60', icon: Volume2, defaultCat: 'Voice Channels' },
 ];
 
 export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({ serverId, onCreated }) => {
@@ -54,8 +54,13 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({ serverId
         className="w-full max-w-md apple-modal overflow-hidden animate-fade-in"
       >
         <div className="px-5 py-4 border-b border-hearth-border flex items-center justify-between">
-          <h2 className="font-bold text-sm">Create Channel</h2>
-          <button type="button" onClick={closeModal} className="p-1 rounded-lg text-hearth-muted hover:text-hearth-text">
+          <h2 className="font-semibold text-sm">New Channel</h2>
+          <button
+            type="button"
+            onClick={closeModal}
+            aria-label="Close New Channel"
+            className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -110,7 +115,7 @@ export const CreateChannelModal: React.FC<CreateChannelModalProps> = ({ serverId
           {type === 'text' && (
             <div className="space-y-1">
               <label className="text-xs font-medium text-hearth-muted">
-                Slowmode ({slowmodeSeconds === 0 ? 'Off' : `${slowmodeSeconds}s`})
+                Cooldown ({slowmodeSeconds === 0 ? 'Off' : `${slowmodeSeconds}s`})
               </label>
               <input
                 type="range"

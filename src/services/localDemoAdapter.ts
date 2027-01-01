@@ -307,7 +307,7 @@ export class LocalDemoAdapter implements DataAdapter {
         channelId: textChannel.id,
         serverId,
         authorId: 'usr_sentinel',
-        content: `Welcome to **${server.name}**! Invite friends from Server Settings → Invites.`,
+        content: `Welcome to **${server.name}**! Invite friends from Community Settings → Invites.`,
         attachments: [],
         reactions: [{ emoji: '🎉', userIds: [input.ownerId] }],
         pinned: true,

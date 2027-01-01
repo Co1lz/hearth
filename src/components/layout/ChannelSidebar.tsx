@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import {
+  Bookmark,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -12,7 +13,6 @@ import {
   Plus,
   Settings,
   ShieldAlert,
-  Star,
   Users,
   Volume2,
   VolumeX,
@@ -116,7 +116,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                 <button
                   type="button"
                   onClick={() => openModal('server-safety')}
-                  title="Server Safety & Raid Lockdown"
+                  title="Community Shield & Shield Lock"
                   className={`p-1.5 rounded-lg transition ${
                     activeServer.raidLockdown
                       ? 'bg-red-500 text-white animate-pulse'
@@ -129,7 +129,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => openModal('server-settings')}
-                title="Server Settings"
+                title="Community Settings"
                 className="p-1.5 rounded-lg bg-black/35 text-white/90 hover:bg-black/55 transition"
               >
                 <Settings className="w-4 h-4" />
@@ -140,7 +140,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
           {activeServer.raidLockdown && (
             <div className="px-3 py-1.5 bg-red-500/15 border-t border-red-500/30 text-red-400 text-[11px] font-medium flex items-center gap-1.5">
               <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
-              Raid Lockdown Active
+              Shield Lock Active
             </div>
           )}
         </div>
@@ -271,7 +271,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
             >
               <span className="flex items-center gap-2.5">
                 <Users className="w-4 h-4" />
-                Friends &amp; Status
+                Friends &amp; Moments
               </span>
               {incomingRequestCount > 0 && (
                 <span className="px-1.5 py-0.2 rounded-full bg-[#ff453a] text-white text-[10px] font-bold">
@@ -286,8 +286,8 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-hearth-muted hover:bg-hearth-hover hover:text-hearth-text transition"
             >
               <span className="flex items-center gap-2.5">
-                <Star className="w-4 h-4 text-[#ff9f0a]" />
-                Starred Messages
+                <Bookmark className="w-4 h-4 text-[#ff9f0a]" />
+                Saved Bookmarks
               </span>
               {starredMessageIds.length > 0 && (
                 <span className="text-[11px] text-hearth-muted font-mono">
@@ -338,7 +338,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
                       )}
                       <div className="min-w-0 text-left">
                         <div className="text-sm font-medium truncate">
-                          {thread.name || peer?.displayName || 'Direct Message'}
+                          {thread.name || peer?.displayName || 'Private Chat'}
                         </div>
                         <div className="text-[11px] text-hearth-muted truncate">
                           {isGroup ? `${thread.participantIds.length} members` : peer?.customStatus || `@${peer?.username}`}
@@ -435,7 +435,7 @@ export const ChannelSidebar: React.FC<ChannelSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => openModal('user-settings')}
-                title="Settings"
+                title="Studio & Settings"
                 className="p-1.5 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover apple-press"
               >
                 <Settings className="w-4 h-4" />

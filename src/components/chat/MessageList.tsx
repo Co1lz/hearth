@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
+  Bookmark,
   Check,
   CheckCheck,
   Clock,
@@ -16,7 +17,6 @@ import {
   Pencil,
   Pin,
   SmilePlus,
-  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -73,6 +73,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   const createThread = useAppStore((s) => s.createThread);
 
   const density = useUIStore((s) => s.density);
+  const bubbleStyle = useUIStore((s) => s.bubbleStyle);
   const setPendingExternalUrl = useUIStore((s) => s.setPendingExternalUrl);
   const setProfilePopoverUserId = useUIStore((s) => s.setProfilePopoverUserId);
   const setReportDraft = useUIStore((s) => s.setReportDraft);
@@ -160,7 +161,7 @@ export const MessageList: React.FC<MessageListProps> = ({
         </h3>
         <p className="text-xs max-w-sm">
           {isDm
-            ? 'Send a text, record a voice note, react with emoji, or toggle E2EE and disappearing messages.'
+            ? 'Send a text, record an audio clip, react with emoji, or toggle E2EE and Vanish Timer.'
             : 'Send the first message, attach photos, or start a poll.'}
         </p>
       </div>
@@ -199,9 +200,11 @@ export const MessageList: React.FC<MessageListProps> = ({
         const renderActionBar = (alignLeft: boolean) => (
           <>
             <div
-              className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute -top-3.5 ${
-                alignLeft ? 'left-2' : 'right-3'
-              } flex items-center gap-0.5 p-1 rounded-full apple-glass border border-hearth-border shadow-apple z-10`}
+              className={`opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition absolute ${
+                isDm ? '-top-9' : '-top-3.5'
+              } ${
+                alignLeft ? 'left-0' : 'right-3'
+              } flex items-center gap-0.5 p-1 rounded-full apple-glass border border-hearth-border shadow-apple z-20`}
             >
               <button
                 type="button"
@@ -237,14 +240,14 @@ export const MessageList: React.FC<MessageListProps> = ({
                 type="button"
                 onClick={async () => {
                   await toggleStarMessage(msg.id);
-                  showToast(isStarred ? 'Unstarred message.' : 'Starred message!', 'info');
+                  showToast(isStarred ? 'Removed bookmark.' : 'Saved to Bookmarks!', 'info');
                 }}
-                title={isStarred ? 'Unstar' : 'Star message'}
+                title={isStarred ? 'Remove bookmark' : 'Save bookmark'}
                 className={`p-1.5 rounded-full hover:bg-hearth-hover ${
                   isStarred ? 'text-[#ff9f0a]' : 'text-hearth-muted hover:text-[#ff9f0a]'
                 }`}
               >
-                <Star className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#ff9f0a]' : ''}`} />
+                <Bookmark className={`w-3.5 h-3.5 ${isStarred ? 'fill-[#ff9f0a]' : ''}`} />
               </button>
               {!isDm && server && (
                 <button
@@ -417,7 +420,7 @@ export const MessageList: React.FC<MessageListProps> = ({
               </div>
             ) : (
               displayContent && (
-                <div className={mineBubble ? 'text-white' : 'text-hearth-text'}>
+                <div className={`urchat-msg-text ${mineBubble ? 'text-white' : 'text-hearth-text'}`}>
                   <MarkdownContent
                     content={displayContent}
                     customEmojis={customEmojis}
@@ -597,9 +600,9 @@ export const MessageList: React.FC<MessageListProps> = ({
               </div>
             )}
 
-            {/* WhatsApp / iMessage Bubble Mode for DMs & Group Chats */}
+            {/* Private & Group Chat Bubbles */}
             {isDm ? (
-              <div className={`group relative flex flex-col ${isMine ? 'items-end' : 'items-start'}`}>
+              <div className={`group relative flex flex-col pt-1 ${isMine ? 'items-end' : 'items-start'}`}>
                 <div className={`flex items-end gap-2 max-w-[85%] sm:max-w-[72%] ${isMine ? 'flex-row-reverse' : ''}`}>
                   {!isMine && (
                     <div className="w-7 shrink-0">
@@ -615,9 +618,17 @@ export const MessageList: React.FC<MessageListProps> = ({
                     {renderActionBar(isMine)}
 
                     <div
-                      className={`px-3.5 py-2.5 text-sm shadow-sm ${
+                      className={`px-3.5 py-2.5 shadow-sm transition-all ${
                         isMine
-                          ? 'bg-hearth-accent text-white rounded-[20px] rounded-br-[6px]'
+                          ? bubbleStyle === 'soft'
+                            ? 'bg-hearth-accent text-white rounded-[12px]'
+                            : bubbleStyle === 'glass'
+                            ? 'apple-glass border border-hearth-accent/65 text-hearth-text rounded-[18px]'
+                            : 'bg-hearth-accent text-white rounded-[20px] rounded-br-[6px]'
+                          : bubbleStyle === 'soft'
+                          ? 'bg-hearth-elevated border border-hearth-border text-hearth-text rounded-[12px]'
+                          : bubbleStyle === 'glass'
+                          ? 'apple-glass border border-hearth-border text-hearth-text rounded-[18px]'
                           : 'bg-hearth-elevated border border-hearth-border text-hearth-text rounded-[20px] rounded-bl-[6px]'
                       } ${msg.pinned ? 'ring-1 ring-[#ff9f0a]/60' : ''}`}
                     >
@@ -630,7 +641,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                       {replyTarget && (
                         <div
                           className={`mb-1.5 px-2.5 py-1 rounded-xl text-[11px] border-l-2 ${
-                            isMine
+                            isMine && bubbleStyle !== 'glass'
                               ? 'bg-black/20 border-white/70 text-white/90'
                               : 'bg-hearth-input border-hearth-accent text-hearth-muted'
                           }`}
@@ -639,32 +650,40 @@ export const MessageList: React.FC<MessageListProps> = ({
                           <div className="truncate">
                             {replyTarget.isEncrypted
                               ? decryptedMap[replyTarget.id] || 'Encrypted message'
-                              : replyTarget.content || (replyTarget.voiceNote ? '🎤 Voice Note' : '[Attachment]')}
+                              : replyTarget.content || (replyTarget.voiceNote ? '🎤 Audio Clip' : '[Attachment]')}
                           </div>
                         </div>
                       )}
 
-                      {renderBodyContent(isMine)}
+                      {renderBodyContent(isMine && bubbleStyle !== 'glass')}
 
-                      {/* Bubble Meta Footer: Time, Star, Disappearing, E2EE, WhatsApp Ticks */}
+                      {/* Bubble Meta Footer: Time, Bookmark, Vanish, E2EE, Delivery Ticks */}
                       <div
                         className={`flex items-center justify-end gap-1 mt-1 text-[10px] select-none ${
-                          isMine ? 'text-white/75' : 'text-hearth-faint'
+                          isMine && bubbleStyle !== 'glass' ? 'text-white/75' : 'text-hearth-faint'
                         }`}
                       >
-                        {isStarred && <Star className="w-2.5 h-2.5 text-[#ff9f0a] fill-[#ff9f0a]" />}
+                        {isStarred && <Bookmark className="w-2.5 h-2.5 text-[#ff9f0a] fill-[#ff9f0a]" />}
                         {msg.expiresAt && <Clock className="w-2.5 h-2.5 opacity-80" />}
                         {msg.isEncrypted && <Lock className="w-2.5 h-2.5 opacity-80" />}
                         <span>{formatTime(msg.createdAt)}</span>
                         {isMine && (
                           <span
-                            title={isReadByPeer ? 'Read' : 'Delivered'}
+                            title={isReadByPeer ? 'Seen' : 'Delivered'}
                             className="inline-flex items-center ml-0.5"
                           >
                             {isReadByPeer ? (
-                              <CheckCheck className="w-3.5 h-3.5 text-[#93f5ff]" />
+                              <CheckCheck
+                                className={`w-3.5 h-3.5 ${
+                                  bubbleStyle === 'glass' ? 'text-hearth-accent' : 'text-[#93f5ff]'
+                                }`}
+                              />
                             ) : (
-                              <CheckCheck className="w-3.5 h-3.5 text-white/65" />
+                              <CheckCheck
+                                className={`w-3.5 h-3.5 ${
+                                  bubbleStyle === 'glass' ? 'text-hearth-muted' : 'text-white/65'
+                                }`}
+                              />
                             )}
                           </span>
                         )}
@@ -687,7 +706,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                     <CornerUpLeft className="w-3.5 h-3.5 text-hearth-accent shrink-0" />
                     <span className="font-medium text-hearth-text">{replyAuthor?.displayName || 'Unknown'}</span>
                     <span className="truncate max-w-md opacity-80">
-                      {replyTarget.content || (replyTarget.voiceNote ? '🎤 Voice Note' : '[Attachment]')}
+                      {replyTarget.content || (replyTarget.voiceNote ? '🎤 Audio Clip' : '[Attachment]')}
                     </span>
                   </div>
                 )}
@@ -723,7 +742,7 @@ export const MessageList: React.FC<MessageListProps> = ({
                             BOT
                           </span>
                         )}
-                        {isStarred && <Star className="w-3 h-3 text-[#ff9f0a] fill-[#ff9f0a]" />}
+                        {isStarred && <Bookmark className="w-3 h-3 text-[#ff9f0a] fill-[#ff9f0a]" />}
                         {msg.pinned && (
                           <span className="inline-flex items-center gap-0.5 text-[10px] text-amber-400">
                             <Pin className="w-2.5 h-2.5" />

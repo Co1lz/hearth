@@ -63,9 +63,9 @@ export const QuickSwitcherModal: React.FC<QuickSwitcherModalProps> = ({
         .map((id) => users[id]?.displayName || id);
       out.push({
         id: `dm_${dm.id}`,
-        label: dm.name || others.join(', ') || 'Direct Message',
-        sublabel: dm.name ? 'Group DM' : dm.e2eeEnabled ? 'Encrypted DM' : 'Direct Message',
-        kind: 'DM',
+        label: dm.name || others.join(', ') || 'Private Chat',
+        sublabel: dm.name ? 'Group Chat' : dm.e2eeEnabled ? 'Encrypted Chat' : 'Private Chat',
+        kind: 'Chat',
         icon: <MessageSquare className="w-4 h-4 text-emerald-400" />,
         run: () => {
           closeModal();
@@ -105,14 +105,14 @@ export const QuickSwitcherModal: React.FC<QuickSwitcherModalProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            placeholder="Jump to a channel or DM..."
+            placeholder="Quick Jump to a channel, chat, or setting..."
             onKeyDown={(e) => {
               if (e.key === 'Escape') closeModal();
               if (e.key === 'Enter' && items[0]) items[0].run();
             }}
             className="flex-1 bg-transparent text-sm text-hearth-text focus:outline-none"
           />
-          <button type="button" onClick={closeModal} className="text-hearth-muted hover:text-hearth-text">
+          <button type="button" onClick={closeModal} aria-label="Close Quick Jump" className="text-hearth-muted hover:text-hearth-text">
             <X className="w-4 h-4" />
           </button>
         </div>

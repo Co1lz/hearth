@@ -88,7 +88,7 @@ export const ForumStage: React.FC<ForumStageProps> = ({ server, channel }) => {
               <Sparkles className="w-4 h-4 text-hearth-accent shrink-0" />
               <span className="truncate">{channel.name}</span>
               <span className="text-[10px] px-2 py-0.5 rounded-full bg-hearth-accentSoft text-hearth-accent font-semibold">
-                Forum
+                Topics
               </span>
             </div>
             {channel.topic && <div className="text-[11px] text-hearth-muted truncate">{channel.topic}</div>}
@@ -112,7 +112,7 @@ export const ForumStage: React.FC<ForumStageProps> = ({ server, channel }) => {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search forum discussions..."
+                placeholder="Search topic discussions..."
                 className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-hearth-input border border-hearth-border text-xs focus:outline-none focus:border-hearth-accent"
               />
             </div>
@@ -175,7 +175,7 @@ export const ForumStage: React.FC<ForumStageProps> = ({ server, channel }) => {
             className="mx-4 mt-4 p-4 rounded-2xl bg-hearth-elevated border border-hearth-accent/50 space-y-3 animate-fade-in"
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold">Start a New Forum Thread</span>
+              <span className="text-xs font-bold">Start a New Topic</span>
               <button type="button" onClick={() => setComposerOpen(false)} className="text-hearth-muted hover:text-hearth-text">
                 <X className="w-4 h-4" />
               </button>
@@ -231,7 +231,7 @@ export const ForumStage: React.FC<ForumStageProps> = ({ server, channel }) => {
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {posts.length === 0 ? (
             <div className="text-center py-12 text-xs text-hearth-muted">
-              No forum posts match your filters yet. Click &ldquo;New Post&rdquo; to start one!
+              No topics match your filters yet. Click &ldquo;New Post&rdquo; to start one!
             </div>
           ) : (
             posts.map((post) => {

@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Apple macOS Sequoia Dark (Default) */
+/* 1. Graphite Dark (Default) */
 :root,
 [data-theme='slate'] {
   --bg-rail: #101012;
@@ -24,15 +24,17 @@
   --accent: #0a84ff;
   --accent-hover: #0071e3;
   --accent-soft: rgba(10, 132, 255, 0.18);
+  --chat-font-size: 14px;
+  --ui-modal-radius: 22px;
 }
 
-/* OLED Pitch Black */
+/* 2. Obsidian OLED */
 [data-theme='oled'] {
   --bg-rail: #000000;
-  --bg-sidebar: #070709;
-  --bg-stage: #0b0b0d;
+  --bg-sidebar: #060608;
+  --bg-stage: #0a0a0c;
   --bg-elevated: #141417;
-  --bg-glass: rgba(18, 18, 22, 0.86);
+  --bg-glass: rgba(18, 18, 22, 0.88);
   --bg-hover: rgba(255, 255, 255, 0.065);
   --bg-active: rgba(255, 255, 255, 0.12);
   --bg-input: #050507;
@@ -43,7 +45,7 @@
   --text-faint: #636366;
 }
 
-/* Midnight Indigo */
+/* 3. Midnight Indigo */
 [data-theme='indigo'] {
   --bg-rail: #080b16;
   --bg-sidebar: #0e1324;
@@ -60,7 +62,7 @@
   --text-faint: #6675a3;
 }
 
-/* Apple macOS Light */
+/* 4. Daylight Light */
 [data-theme='light'] {
   --bg-rail: #ebebf0;
   --bg-sidebar: #f5f5f7;
@@ -80,6 +82,129 @@
   --status-dnd: #ff3b30;
 }
 
+/* 5. Nordic Frost */
+[data-theme='frost'] {
+  --bg-rail: #09111a;
+  --bg-sidebar: #0e1824;
+  --bg-stage: #132030;
+  --bg-elevated: #1b2c40;
+  --bg-glass: rgba(22, 36, 52, 0.84);
+  --bg-hover: rgba(125, 211, 252, 0.08);
+  --bg-active: rgba(125, 211, 252, 0.14);
+  --bg-input: #0c1520;
+  --border-subtle: rgba(148, 197, 232, 0.14);
+  --specular: rgba(186, 230, 253, 0.12);
+  --text-primary: #eef6ff;
+  --text-muted: #93b0cb;
+  --text-faint: #5e7a96;
+}
+
+/* 6. Forest Pine */
+[data-theme='forest'] {
+  --bg-rail: #070f0b;
+  --bg-sidebar: #0c1712;
+  --bg-stage: #111f19;
+  --bg-elevated: #182b22;
+  --bg-glass: rgba(20, 36, 29, 0.84);
+  --bg-hover: rgba(110, 231, 183, 0.08);
+  --bg-active: rgba(110, 231, 183, 0.14);
+  --bg-input: #0a1410;
+  --border-subtle: rgba(134, 239, 172, 0.13);
+  --specular: rgba(167, 243, 208, 0.1);
+  --text-primary: #edf9f2;
+  --text-muted: #92b8a3;
+  --text-faint: #5b7e6b;
+}
+
+/* 7. Rosewood */
+[data-theme='rose'] {
+  --bg-rail: #120910;
+  --bg-sidebar: #1b0f18;
+  --bg-stage: #231420;
+  --bg-elevated: #2e1b2a;
+  --bg-glass: rgba(40, 23, 37, 0.84);
+  --bg-hover: rgba(251, 182, 206, 0.08);
+  --bg-active: rgba(251, 182, 206, 0.14);
+  --bg-input: #170d15;
+  --border-subtle: rgba(244, 168, 198, 0.14);
+  --specular: rgba(252, 207, 224, 0.1);
+  --text-primary: #fdf2f8;
+  --text-muted: #c69bb2;
+  --text-faint: #876075;
+}
+
+/* 8. Warm Paper */
+[data-theme='paper'] {
+  --bg-rail: #eae4d8;
+  --bg-sidebar: #f3eee3;
+  --bg-stage: #faf7f0;
+  --bg-elevated: #ffffff;
+  --bg-glass: rgba(250, 247, 240, 0.86);
+  --bg-hover: rgba(68, 52, 30, 0.05);
+  --bg-active: rgba(68, 52, 30, 0.09);
+  --bg-input: #efe9dc;
+  --border-subtle: rgba(68, 52, 30, 0.1);
+  --specular: rgba(255, 255, 255, 0.92);
+  --text-primary: #262019;
+  --text-muted: #6f6457;
+  --text-faint: #968a7c;
+  --status-online: #28cd41;
+  --status-idle: #e59000;
+  --status-dnd: #e53935;
+}
+
+/* Typography Customization */
+[data-font='system'] {
+  --app-font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+}
+
+[data-font='rounded'] {
+  --app-font: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+[data-font='serif'] {
+  --app-font: 'New York', 'Iowan Old Style', Georgia, Cambria, 'Times New Roman', serif;
+}
+
+[data-font='mono'] {
+  --app-font: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+
+/* Chat Text Size */
+[data-font-size='sm'] {
+  --chat-font-size: 13px;
+}
+
+[data-font-size='md'] {
+  --chat-font-size: 14px;
+}
+
+[data-font-size='lg'] {
+  --chat-font-size: 16px;
+}
+
+/* Corner Style */
+[data-radius='sharp'] {
+  --ui-modal-radius: 12px;
+}
+
+[data-radius='apple'] {
+  --ui-modal-radius: 22px;
+}
+
+[data-radius='pill'] {
+  --ui-modal-radius: 28px;
+}
+
+/* Reduced Motion */
+[data-reduced-motion='true'] *,
+[data-reduced-motion='true'] *::before,
+[data-reduced-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -94,7 +219,7 @@ body,
   overflow: hidden;
   background-color: var(--bg-stage);
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif;
+  font-family: var(--app-font, -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Inter, system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
@@ -107,8 +232,38 @@ textarea {
   font-family: inherit;
 }
 
+.urchat-msg-text {
+  font-size: var(--chat-font-size, 14px);
+  line-height: 1.48;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Stage Wallpapers */
+.urchat-wallpaper-aurora {
+  background-image:
+    radial-gradient(circle at 12% 14%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 42%),
+    radial-gradient(circle at 88% 82%, color-mix(in srgb, #5e5ce6 11%, transparent), transparent 45%);
+}
+
+.urchat-wallpaper-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--text-muted) 18%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.urchat-wallpaper-waves {
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% -10%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%),
+    radial-gradient(ellipse 75% 40% at 85% 105%, color-mix(in srgb, #30d158 10%, transparent), transparent 65%);
+}
+
+.urchat-wallpaper-mesh {
+  background-image:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--accent) 14%, transparent) 0px, transparent 48%),
+    radial-gradient(at 100% 10%, color-mix(in srgb, #bf5af2 11%, transparent) 0px, transparent 45%),
+    radial-gradient(at 70% 100%, color-mix(in srgb, #ff375f 9%, transparent) 0px, transparent 50%);
 }
 
 /* Apple Liquid Glass Vibrancy Surfaces */
@@ -122,17 +277,18 @@ textarea {
 .apple-modal {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
-  border-radius: 22px;
+  border-radius: var(--ui-modal-radius, 22px);
   box-shadow:
     0 24px 64px rgba(0, 0, 0, 0.36),
     0 2px 8px rgba(0, 0, 0, 0.14),
     inset 0 1px 0 var(--specular);
 }
 
-[data-theme='light'] .apple-modal {
+[data-theme='light'] .apple-modal,
+[data-theme='paper'] .apple-modal {
   box-shadow:
-    0 24px 64px rgba(0, 0, 0, 0.14),
-    0 2px 8px rgba(0, 0, 0, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.12),
+    0 2px 8px rgba(0, 0, 0, 0.05),
     inset 0 1px 0 #ffffff;
 }
 

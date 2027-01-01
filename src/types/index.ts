@@ -1,6 +1,16 @@
-export type ThemeId = 'oled' | 'slate' | 'indigo' | 'light';
+export type ThemeId = 'oled' | 'slate' | 'indigo' | 'light' | 'frost' | 'forest' | 'rose' | 'paper';
 
 export type DensityId = 'cozy' | 'compact';
+
+export type WallpaperId = 'none' | 'aurora' | 'dots' | 'waves' | 'mesh' | 'custom';
+
+export type BubbleStyleId = 'pill' | 'soft' | 'glass';
+
+export type FontFamilyId = 'system' | 'rounded' | 'serif' | 'mono';
+
+export type FontSizeId = 'sm' | 'md' | 'lg';
+
+export type CornerRadiusId = 'sharp' | 'apple' | 'pill';
 
 export type PresenceStatus = 'online' | 'idle' | 'dnd' | 'offline';
 

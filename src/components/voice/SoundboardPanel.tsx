@@ -36,7 +36,7 @@ export const SoundboardPanel: React.FC<SoundboardPanelProps> = ({ server, channe
         payload: clip,
       });
     }
-    showToast(`Played soundboard: ${clip.emoji} ${clip.name}`, 'info');
+    showToast(`Played Audio FX: ${clip.emoji} ${clip.name}`, 'info');
   };
 
   const handleUpload = (file: File) => {
@@ -60,7 +60,7 @@ export const SoundboardPanel: React.FC<SoundboardPanelProps> = ({ server, channe
     await addSoundboardClip(server.id, { name: name.trim(), emoji: emoji || '🔊', audioDataUrl });
     setName('');
     setAudioDataUrl('');
-    showToast('Added custom soundboard clip (100% Free)!', 'success');
+    showToast('Added custom Audio FX clip (Free Forever)!', 'success');
   };
 
   return (
@@ -68,12 +68,13 @@ export const SoundboardPanel: React.FC<SoundboardPanelProps> = ({ server, channe
       <div className="h-14 px-3.5 border-b border-hearth-border flex items-center justify-between">
         <span className="text-xs font-semibold uppercase tracking-wider text-hearth-muted flex items-center gap-1.5">
           <Music className="w-4 h-4 text-hearth-accent" />
-          Soundboard (Zero Nitro)
+          Audio FX (Free Forever)
         </span>
         <button
           type="button"
           onClick={onClose}
-          className="p-1 rounded-lg text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
+          aria-label="Close Audio FX"
+          className="p-1 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover"
         >
           <X className="w-4 h-4" />
         </button>
@@ -140,7 +141,7 @@ export const SoundboardPanel: React.FC<SoundboardPanelProps> = ({ server, channe
             disabled={!name.trim() || !audioDataUrl}
             className="w-full py-1.5 rounded-lg bg-hearth-accent disabled:opacity-40 text-white text-xs font-semibold inline-flex items-center justify-center gap-1"
           >
-            <Plus className="w-3.5 h-3.5" /> Add to Soundboard
+            <Plus className="w-3.5 h-3.5" /> Add to Audio FX
           </button>
         </form>
       </div>

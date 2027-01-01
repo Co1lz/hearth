@@ -74,7 +74,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
     setText('');
     setImageUrl(undefined);
     setComposerOpen(false);
-    showToast('24-hour Status posted!', 'success');
+    showToast('24-hour Moment shared!', 'success');
   };
 
   const handlePhotoUpload = (file: File) => {
@@ -95,7 +95,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
     }
     await sendMessage({
       channelId: res.thread.id,
-      content: `> **Replied to Status:** ${viewing.text || '📷 Photo Status'}\n${replyText.trim()}`,
+      content: `> **Replied to Moment:** ${viewing.text || '📷 Photo Moment'}\n${replyText.trim()}`,
       isDm: true,
     });
     const threadId = res.thread.id;
@@ -112,14 +112,14 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
-            Status Updates (24h)
+            Moments (24h)
           </h3>
           <button
             type="button"
             onClick={() => setComposerOpen(true)}
             className="text-xs font-medium text-hearth-accent hover:underline"
           >
-            + Add Status
+            + Share Moment
           </button>
         </div>
 
@@ -147,14 +147,14 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
                   e.stopPropagation();
                   setComposerOpen(true);
                 }}
-                title="Post new status"
+                title="Share new Moment"
                 className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-hearth-accent text-white border-2 border-hearth-stage flex items-center justify-center shadow"
               >
                 <Plus className="w-3 h-3" />
               </span>
             </button>
             <span className="text-[11px] text-hearth-muted truncate w-full text-center">
-              My Status
+              My Moment
             </span>
           </div>
 
@@ -191,7 +191,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
 
           {friendStatuses.length === 0 && (
             <div className="text-xs text-hearth-muted pl-1">
-              Add friends with their Friend Code to see their 24h status updates here.
+              Add friends with their Friend Code to see their 24h Moments here.
             </div>
           )}
         </div>
@@ -209,10 +209,11 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
             className="w-full max-w-md apple-modal overflow-hidden animate-fade-in"
           >
             <div className="px-5 py-3.5 border-b border-hearth-border flex items-center justify-between">
-              <div className="font-semibold text-sm">New 24-Hour Status</div>
+              <div className="font-semibold text-sm">Share a 24-Hour Moment</div>
               <button
                 type="button"
                 onClick={() => setComposerOpen(false)}
+                aria-label="Close Moment composer"
                 className="p-1 rounded-full text-hearth-muted hover:text-hearth-text"
               >
                 <X className="w-4 h-4" />
@@ -276,7 +277,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
                 disabled={!text.trim() && !imageUrl}
                 className="w-full py-2.5 rounded-full bg-hearth-accent hover:bg-hearth-accentHover disabled:opacity-40 text-white text-sm font-semibold apple-press shadow-glow"
               >
-                Post Status
+                Share Moment
               </button>
             </div>
           </form>
@@ -329,9 +330,10 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
                         onClick={async () => {
                           await deleteStatusUpdate(viewing.id);
                           setViewing(null);
-                          showToast('Status deleted.', 'info');
+                          showToast('Moment deleted.', 'info');
                         }}
-                        title="Delete Status"
+                        title="Delete Moment"
+                        aria-label="Delete Moment"
                         className="p-1.5 rounded-full bg-black/35 hover:bg-red-500/70 text-white"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -340,6 +342,7 @@ export const StatusStrip: React.FC<StatusStripProps> = ({ onOpenDm }) => {
                     <button
                       type="button"
                       onClick={() => setViewing(null)}
+                      aria-label="Close Moment viewer"
                       className="p-1.5 rounded-full bg-black/35 hover:bg-black/60 text-white"
                     >
                       <X className="w-4 h-4" />

@@ -122,6 +122,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
           <button
             type="button"
             onClick={() => setProfilePopoverUserId(null)}
+            aria-label="Close profile"
             className="absolute top-2.5 right-2.5 p-1.5 rounded-full bg-black/50 text-white hover:bg-black/75"
           >
             <X className="w-4 h-4" />
@@ -188,7 +189,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
 
           {!isMe && mutualServers.length > 0 && (
             <div className="mt-3 text-[11px] text-hearth-muted">
-              Mutual servers: {mutualServers.map((s) => s.name).join(', ')}
+              Shared communities: {mutualServers.map((s) => s.name).join(', ')}
             </div>
           )}
 
@@ -202,7 +203,7 @@ export const ProfilePopover: React.FC<ProfilePopoverProps> = ({ activeServer, on
                   className="flex-1 py-2 rounded-xl bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  Quick DM (E2EE)
+                  Private Chat (E2EE)
                 </button>
                 <button
                   type="button"

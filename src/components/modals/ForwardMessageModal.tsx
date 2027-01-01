@@ -64,6 +64,7 @@ export const ForwardMessageModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setForwardDraft(null)}
+            aria-label="Close Forward Message"
             className="p-1 rounded-full text-hearth-muted hover:text-hearth-text"
           >
             <X className="w-4 h-4" />
@@ -74,7 +75,7 @@ export const ForwardMessageModal: React.FC = () => {
           {/* Preview */}
           <div className="p-3 rounded-xl bg-hearth-input border border-hearth-border text-xs text-hearth-muted line-clamp-2">
             {forwardDraft.voiceNote
-              ? `🎤 Voice message (${forwardDraft.voiceNote.durationSeconds}s)`
+              ? `🎤 Audio Clip (${forwardDraft.voiceNote.durationSeconds}s)`
               : forwardDraft.content || `📎 ${forwardDraft.attachments.length} attachment(s)`}
           </div>
 
@@ -94,7 +95,7 @@ export const ForwardMessageModal: React.FC = () => {
               const isGroup = Boolean(dm.name || dm.participantIds.length > 2);
               const peerId = dm.participantIds.find((id) => id !== currentUserId);
               const peer = peerId ? users[peerId] : undefined;
-              const label = isGroup ? dm.name || 'Group Chat' : peer?.displayName || 'Direct Message';
+              const label = isGroup ? dm.name || 'Group Chat' : peer?.displayName || 'Private Chat';
               if (q && !label.toLowerCase().includes(q)) return null;
               const sent = sentIds.includes(dm.id);
               return (
@@ -113,7 +114,7 @@ export const ForwardMessageModal: React.FC = () => {
                     <div className="min-w-0">
                       <div className="text-xs font-semibold truncate">{label}</div>
                       <div className="text-[10px] text-hearth-muted">
-                        {isGroup ? `${dm.participantIds.length} members` : 'Direct Message'}
+                        {isGroup ? `${dm.participantIds.length} members` : 'Private Chat'}
                       </div>
                     </div>
                   </div>

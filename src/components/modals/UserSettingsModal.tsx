@@ -1,26 +1,82 @@
 import React, { useEffect, useState } from 'react';
-import { LogOut, Mic, Palette, Sparkles, User, Users, X } from 'lucide-react';
+import {
+  CheckCheck,
+  Image as ImageIcon,
+  LogOut,
+  Mic,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  User,
+  Users,
+  X,
+} from 'lucide-react';
 import { useAppStore } from '../../store/useAppStore';
 import { useUIStore } from '../../store/useUIStore';
 import { useVoiceStore } from '../../store/useVoiceStore';
 import { Avatar } from '../common/Avatar';
 import { AppleSwitch } from '../common/AppleSwitch';
-import type { DensityId, ThemeId } from '../../types';
+import type {
+  BubbleStyleId,
+  CornerRadiusId,
+  DensityId,
+  FontFamilyId,
+  FontSizeId,
+  ThemeId,
+  WallpaperId,
+} from '../../types';
 
 const THEMES: { id: ThemeId; name: string; desc: string; swatch: string[] }[] = [
-  { id: 'slate', name: 'macOS Dark', desc: 'Graphite vibrancy', swatch: ['#161619', '#1c1c1e'] },
-  { id: 'light', name: 'macOS Light', desc: 'Clean daylight', swatch: ['#f5f5f7', '#ffffff'] },
-  { id: 'oled', name: 'OLED Black', desc: 'True pitch black', swatch: ['#000000', '#0b0b0d'] },
+  { id: 'slate', name: 'Graphite Dark', desc: 'Crisp studio dark', swatch: ['#161619', '#1c1c1e'] },
+  { id: 'light', name: 'Daylight Light', desc: 'Clean bright glass', swatch: ['#f5f5f7', '#ffffff'] },
+  { id: 'oled', name: 'Obsidian OLED', desc: 'True pitch black', swatch: ['#000000', '#0a0a0c'] },
   { id: 'indigo', name: 'Midnight', desc: 'Deep twilight blue', swatch: ['#0e1324', '#13192e'] },
+  { id: 'frost', name: 'Nordic Frost', desc: 'Cool glacier slate', swatch: ['#0e1824', '#1b2c40'] },
+  { id: 'forest', name: 'Forest Pine', desc: 'Calm deep emerald', swatch: ['#0c1712', '#182b22'] },
+  { id: 'rose', name: 'Rosewood', desc: 'Warm dark plum', swatch: ['#1b0f18', '#2e1b2a'] },
+  { id: 'paper', name: 'Warm Paper', desc: 'Soft cream daylight', swatch: ['#f3eee3', '#faf7f0'] },
 ];
 
-const ACCENTS = ['#0a84ff', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#64d2ff', '#ff453a'];
+const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#30d158', '#32ade6', '#ff453a'];
+
+const WALLPAPERS: { id: WallpaperId; label: string }[] = [
+  { id: 'none', label: 'Clean' },
+  { id: 'aurora', label: 'Aurora' },
+  { id: 'mesh', label: 'Prism' },
+  { id: 'waves', label: 'Silk' },
+  { id: 'dots', label: 'Dots' },
+];
+
+const BUBBLE_STYLES: { id: BubbleStyleId; label: string; desc: string }[] = [
+  { id: 'pill', label: 'Rounded Pill', desc: 'Smooth classic curves' },
+  { id: 'soft', label: 'Soft Card', desc: 'Modern crisp corners' },
+  { id: 'glass', label: 'Liquid Glass', desc: 'Frosted translucent glow' },
+];
+
+const FONTS: { id: FontFamilyId; label: string }[] = [
+  { id: 'system', label: 'System' },
+  { id: 'rounded', label: 'Rounded' },
+  { id: 'serif', label: 'Editorial' },
+  { id: 'mono', label: 'Mono' },
+];
+
+const FONT_SIZES: { id: FontSizeId; label: string }[] = [
+  { id: 'sm', label: 'Small' },
+  { id: 'md', label: 'Default' },
+  { id: 'lg', label: 'Large' },
+];
+
+const CORNER_RADII: { id: CornerRadiusId; label: string }[] = [
+  { id: 'sharp', label: 'Crisp' },
+  { id: 'apple', label: 'Balanced' },
+  { id: 'pill', label: 'Soft' },
+];
 
 const BANNER_PRESETS = [
-  'linear-gradient(125deg, #f97316, #ec4899, #6366f1)',
-  'linear-gradient(125deg, #0ea5e9, #10b981, #14b8a6)',
+  'linear-gradient(125deg, #38bdf8, #0a84ff, #5e5ce6)',
+  'linear-gradient(125deg, #ff9f0a, #ff375f, #bf5af2)',
+  'linear-gradient(125deg, #30d158, #32ade6, #0a84ff)',
   'linear-gradient(125deg, #8b5cf6, #ec4899, #3b82f6)',
-  'linear-gradient(125deg, #f59e0b, #ef4444, #9333ea)',
 ];
 
 export const UserSettingsModal: React.FC = () => {
@@ -35,10 +91,25 @@ export const UserSettingsModal: React.FC = () => {
   const accentColor = useUIStore((s) => s.accentColor);
   const density = useUIStore((s) => s.density);
   const soundEffectsEnabled = useUIStore((s) => s.soundEffectsEnabled);
+  const wallpaper = useUIStore((s) => s.wallpaper);
+  const customWallpaperUrl = useUIStore((s) => s.customWallpaperUrl);
+  const bubbleStyle = useUIStore((s) => s.bubbleStyle);
+  const fontFamily = useUIStore((s) => s.fontFamily);
+  const fontSize = useUIStore((s) => s.fontSize);
+  const cornerRadius = useUIStore((s) => s.cornerRadius);
+  const reducedMotion = useUIStore((s) => s.reducedMotion);
+
   const setTheme = useUIStore((s) => s.setTheme);
   const setAccentColor = useUIStore((s) => s.setAccentColor);
   const setDensity = useUIStore((s) => s.setDensity);
   const setSoundEffectsEnabled = useUIStore((s) => s.setSoundEffectsEnabled);
+  const setWallpaper = useUIStore((s) => s.setWallpaper);
+  const setBubbleStyle = useUIStore((s) => s.setBubbleStyle);
+  const setFontFamily = useUIStore((s) => s.setFontFamily);
+  const setFontSize = useUIStore((s) => s.setFontSize);
+  const setCornerRadius = useUIStore((s) => s.setCornerRadius);
+  const setReducedMotion = useUIStore((s) => s.setReducedMotion);
+  const resetAppearance = useUIStore((s) => s.resetAppearance);
   const closeModal = useUIStore((s) => s.closeModal);
   const showToast = useUIStore((s) => s.showToast);
 
@@ -53,7 +124,7 @@ export const UserSettingsModal: React.FC = () => {
 
   const me = currentUserId ? users[currentUserId] : undefined;
 
-  const [tab, setTab] = useState<'profile' | 'appearance' | 'voice' | 'sandbox'>('profile');
+  const [tab, setTab] = useState<'appearance' | 'profile' | 'voice' | 'sandbox'>('appearance');
   const [displayName, setDisplayName] = useState(me?.displayName || '');
   const [bio, setBio] = useState(me?.bio || '');
   const [customStatus, setCustomStatus] = useState(me?.customStatus || '');
@@ -65,7 +136,6 @@ export const UserSettingsModal: React.FC = () => {
 
   const [turnDraft, setTurnDraft] = useState(turnConfig);
 
-  // Sync profile form fields whenever active Sandbox user changes
   useEffect(() => {
     if (!me) return;
     setDisplayName(me.displayName);
@@ -87,6 +157,17 @@ export const UserSettingsModal: React.FC = () => {
     reader.readAsDataURL(file);
   };
 
+  const handleWallpaperUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setWallpaper('custom', reader.result);
+        showToast('Custom chat wallpaper applied!', 'success');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     await updateMyProfile({
@@ -98,8 +179,33 @@ export const UserSettingsModal: React.FC = () => {
       bannerStyle,
       bannerAnimated,
     });
-    showToast('Profile updated (animated avatar & banner unlocked free!).', 'success');
+    showToast('Profile saved!', 'success');
   };
+
+  const previewWallpaperClass =
+    wallpaper === 'aurora'
+      ? 'urchat-wallpaper-aurora'
+      : wallpaper === 'dots'
+      ? 'urchat-wallpaper-dots'
+      : wallpaper === 'waves'
+      ? 'urchat-wallpaper-waves'
+      : wallpaper === 'mesh'
+      ? 'urchat-wallpaper-mesh'
+      : '';
+
+  const previewOutBubble =
+    bubbleStyle === 'soft'
+      ? 'rounded-[12px] bg-hearth-accent text-white'
+      : bubbleStyle === 'glass'
+      ? 'rounded-[18px] apple-glass border border-hearth-accent/60 text-hearth-text'
+      : 'rounded-[20px] rounded-br-[6px] bg-hearth-accent text-white';
+
+  const previewInBubble =
+    bubbleStyle === 'soft'
+      ? 'rounded-[12px] bg-hearth-elevated border border-hearth-border text-hearth-text'
+      : bubbleStyle === 'glass'
+      ? 'rounded-[18px] apple-glass border border-hearth-border text-hearth-text'
+      : 'rounded-[20px] rounded-bl-[6px] bg-hearth-elevated border border-hearth-border text-hearth-text';
 
   return (
     <div
@@ -108,16 +214,17 @@ export const UserSettingsModal: React.FC = () => {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[88vh] apple-modal flex flex-col overflow-hidden animate-fade-in"
+        className="w-full max-w-3xl max-h-[88vh] apple-modal flex flex-col overflow-hidden animate-fade-in"
       >
         <div className="px-6 py-4 border-b border-hearth-border flex items-center justify-between shrink-0">
           <div className="font-semibold text-[15px] tracking-[-0.015em] flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-hearth-accent" />
-            Settings
+            UrChat Studio &amp; Settings
           </div>
           <button
             type="button"
             onClick={closeModal}
+            aria-label="Close Settings"
             className="p-1.5 rounded-full text-hearth-muted hover:text-hearth-text hover:bg-hearth-hover apple-press"
           >
             <X className="w-4 h-4" />
@@ -126,13 +233,13 @@ export const UserSettingsModal: React.FC = () => {
 
         <div className="flex flex-1 min-h-0 flex-col sm:flex-row">
           {/* Nav */}
-          <div className="sm:w-44 border-b sm:border-b-0 sm:border-r border-hearth-border p-2.5 flex sm:flex-col gap-1 shrink-0 overflow-x-auto">
+          <div className="sm:w-48 border-b sm:border-b-0 sm:border-r border-hearth-border p-2.5 flex sm:flex-col gap-1 shrink-0 overflow-x-auto">
             {[
+              { id: 'appearance', label: 'Studio & Themes', icon: Palette },
               { id: 'profile', label: 'Profile & Banner', icon: User },
-              { id: 'appearance', label: 'Themes & Accent', icon: Palette },
-              { id: 'voice', label: 'Voice, PTT & TURN', icon: Mic },
+              { id: 'voice', label: 'Voice & Audio', icon: Mic },
               ...(mode === 'local'
-                ? [{ id: 'sandbox', label: 'Sandbox Switcher', icon: Users }]
+                ? [{ id: 'sandbox', label: 'Switch Account', icon: Users }]
                 : []),
             ].map((item) => {
               const Icon = item.icon;
@@ -141,9 +248,9 @@ export const UserSettingsModal: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setTab(item.id as typeof tab)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap transition ${
+                  className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium whitespace-nowrap apple-press ${
                     tab === item.id
-                      ? 'bg-hearth-active text-hearth-text'
+                      ? 'bg-hearth-active text-hearth-text font-semibold'
                       : 'text-hearth-muted hover:bg-hearth-hover hover:text-hearth-text'
                   }`}
                 >
@@ -170,9 +277,304 @@ export const UserSettingsModal: React.FC = () => {
 
           {/* Content */}
           <div className="flex-1 overflow-y-auto p-5">
+            {tab === 'appearance' && (
+              <div className="space-y-6">
+                {/* Live Mini Chat Preview */}
+                <div
+                  className={`rounded-2xl border border-hearth-border bg-hearth-stage p-4 space-y-2.5 relative overflow-hidden ${previewWallpaperClass}`}
+                  style={
+                    wallpaper === 'custom' && customWallpaperUrl
+                      ? {
+                          backgroundImage: `url(${customWallpaperUrl})`,
+                          backgroundSize: 'cover',
+                          backgroundPosition: 'center',
+                        }
+                      : undefined
+                  }
+                >
+                  {wallpaper === 'custom' && customWallpaperUrl && (
+                    <div className="absolute inset-0 bg-hearth-stage/55 backdrop-blur-[2px]" />
+                  )}
+                  <div className="relative z-10 flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full apple-glass border border-hearth-border text-hearth-muted">
+                      Live Studio Preview
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        resetAppearance();
+                        showToast('Reset appearance to defaults.', 'info');
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] text-hearth-muted hover:text-hearth-text px-2 py-0.5 rounded-full apple-glass border border-hearth-border apple-press"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Reset
+                    </button>
+                  </div>
+                  <div className="relative z-10 space-y-2">
+                    <div className="flex justify-start">
+                      <div className={`px-3.5 py-2 max-w-[78%] urchat-msg-text shadow-sm ${previewInBubble}`}>
+                        Love the new look! Everything feels super clean.
+                      </div>
+                    </div>
+                    <div className="flex justify-end">
+                      <div className={`px-3.5 py-2 max-w-[78%] urchat-msg-text shadow-sm ${previewOutBubble}`}>
+                        <div>Custom themes, wallpapers &amp; fonts — all free forever.</div>
+                        <div className="flex items-center justify-end gap-1 mt-0.5 text-[10px] opacity-75">
+                          <span>18:15</span>
+                          <CheckCheck className="w-3 h-3" />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 8 Themes */}
+                <div className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                    Color Themes (8 Presets)
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {THEMES.map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setTheme(t.id)}
+                        className={`p-2.5 rounded-2xl border text-left space-y-2 apple-press ${
+                          theme === t.id
+                            ? 'border-hearth-accent bg-hearth-accentSoft ring-1 ring-hearth-accent/30'
+                            : 'border-hearth-border bg-hearth-input hover:bg-hearth-hover'
+                        }`}
+                      >
+                        <div className="flex items-center -space-x-1.5">
+                          <span
+                            className="w-5 h-5 rounded-full border border-white/25"
+                            style={{ backgroundColor: t.swatch[0] }}
+                          />
+                          <span
+                            className="w-5 h-5 rounded-full border border-white/25"
+                            style={{ backgroundColor: t.swatch[1] }}
+                          />
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold truncate">{t.name}</div>
+                          <div className="text-[10px] text-hearth-muted truncate">{t.desc}</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Accent Color */}
+                <div className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                    Accent Color
+                  </h3>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {ACCENTS.map((hex) => (
+                      <button
+                        key={hex}
+                        type="button"
+                        aria-label={`Select accent color ${hex}`}
+                        onClick={() => setAccentColor(hex)}
+                        style={{ backgroundColor: hex }}
+                        className={`w-7 h-7 rounded-full border-2 apple-press ${
+                          accentColor.toLowerCase() === hex.toLowerCase()
+                            ? 'border-white scale-110 shadow-md'
+                            : 'border-transparent opacity-85 hover:opacity-100'
+                        }`}
+                      />
+                    ))}
+                    <label className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-hearth-input border border-hearth-border text-xs cursor-pointer hover:border-hearth-accent">
+                      <span className="text-hearth-muted">Custom</span>
+                      <input
+                        type="color"
+                        aria-label="Pick custom accent color"
+                        value={accentColor}
+                        onChange={(e) => setAccentColor(e.target.value)}
+                        className="w-5 h-5 bg-transparent border-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Chat Wallpaper */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                      Chat Wallpaper
+                    </h3>
+                    <label className="inline-flex items-center gap-1 text-xs font-medium text-hearth-accent cursor-pointer hover:underline">
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      Upload Photo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => e.target.files?.[0] && handleWallpaperUpload(e.target.files[0])}
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2">
+                    {WALLPAPERS.map((w) => (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setWallpaper(w.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-medium apple-press ${
+                          wallpaper === w.id
+                            ? 'border-hearth-accent bg-hearth-accentSoft text-hearth-text font-semibold'
+                            : 'border-hearth-border bg-hearth-input text-hearth-muted hover:text-hearth-text'
+                        }`}
+                      >
+                        {w.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Chat Bubble Style */}
+                <div className="space-y-2.5">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted">
+                    Chat Bubble Style
+                  </h3>
+                  <div className="grid grid-cols-3 gap-2">
+                    {BUBBLE_STYLES.map((bs) => (
+                      <button
+                        key={bs.id}
+                        type="button"
+                        onClick={() => setBubbleStyle(bs.id)}
+                        className={`p-3 rounded-2xl border text-left apple-press ${
+                          bubbleStyle === bs.id
+                            ? 'border-hearth-accent bg-hearth-accentSoft'
+                            : 'border-hearth-border bg-hearth-input hover:bg-hearth-hover'
+                        }`}
+                      >
+                        <div className="text-xs font-semibold">{bs.label}</div>
+                        <div className="text-[10px] text-hearth-muted mt-0.5">{bs.desc}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Typography & Interface Controls */}
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted block">
+                        Font Style
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {FONTS.map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => setFontFamily(f.id)}
+                            className={`py-1.5 rounded-xl border text-xs apple-press ${
+                              fontFamily === f.id
+                                ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
+                                : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
+                            }`}
+                          >
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted block">
+                        Text Size
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {FONT_SIZES.map((fs) => (
+                          <button
+                            key={fs.id}
+                            type="button"
+                            onClick={() => setFontSize(fs.id)}
+                            className={`py-1.5 rounded-xl border text-xs apple-press ${
+                              fontSize === fs.id
+                                ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
+                                : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
+                            }`}
+                          >
+                            {fs.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-hearth-border">
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted block">
+                        Message Density
+                      </span>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['cozy', 'compact'] as DensityId[]).map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => setDensity(d)}
+                            className={`py-1.5 rounded-xl border text-xs capitalize apple-press ${
+                              density === d
+                                ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
+                                : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-hearth-muted block">
+                        Corner Roundness
+                      </span>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {CORNER_RADII.map((cr) => (
+                          <button
+                            key={cr.id}
+                            type="button"
+                            onClick={() => setCornerRadius(cr.id)}
+                            className={`py-1.5 rounded-xl border text-xs apple-press ${
+                              cornerRadius === cr.id
+                                ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
+                                : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
+                            }`}
+                          >
+                            {cr.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-2 border-t border-hearth-border">
+                    <div className="flex items-center justify-between text-xs">
+                      <span>Audio FX Playback</span>
+                      <AppleSwitch
+                        checked={soundEffectsEnabled}
+                        onChange={setSoundEffectsEnabled}
+                        ariaLabel="Toggle Audio FX playback"
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span>Reduce Motion</span>
+                      <AppleSwitch
+                        checked={reducedMotion}
+                        onChange={setReducedMotion}
+                        ariaLabel="Toggle Reduce Motion"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {tab === 'profile' && (
               <form onSubmit={saveProfile} className="space-y-4">
-                {/* Live Profile Preview Card */}
                 <div className="rounded-2xl overflow-hidden border border-hearth-border bg-hearth-sidebar">
                   <div
                     className={`h-24 ${bannerAnimated ? 'hearth-animated-banner' : ''}`}
@@ -222,11 +624,11 @@ export const UserSettingsModal: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-hearth-muted">Custom Status</label>
+                    <label className="text-xs font-medium text-hearth-muted">Mood / Tagline</label>
                     <input
                       value={customStatus}
                       onChange={(e) => setCustomStatus(e.target.value)}
-                      placeholder="What are you working on?"
+                      placeholder="What are you up to?"
                       className="w-full px-3 py-2 rounded-xl bg-hearth-input border border-hearth-border text-sm"
                     />
                   </div>
@@ -266,37 +668,36 @@ export const UserSettingsModal: React.FC = () => {
                   </div>
 
                   <div className="space-y-2 pt-5">
-                    <label className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
+                    <div className="flex items-center justify-between text-xs">
+                      <span>Animated Avatar Glow</span>
+                      <AppleSwitch
                         checked={avatarAnimated}
-                        onChange={(e) => setAvatarAnimated(e.target.checked)}
-                        className="accent-indigo-500"
+                        onChange={setAvatarAnimated}
+                        ariaLabel="Toggle animated avatar glow"
                       />
-                      Animated Avatar Glow Ring
-                    </label>
-                    <label className="flex items-center gap-2 text-xs cursor-pointer">
-                      <input
-                        type="checkbox"
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span>Animated Banner Flow</span>
+                      <AppleSwitch
                         checked={bannerAnimated}
-                        onChange={(e) => setBannerAnimated(e.target.checked)}
-                        className="accent-indigo-500"
+                        onChange={setBannerAnimated}
+                        ariaLabel="Toggle animated banner flow"
                       />
-                      Animated Flowing Banner
-                    </label>
+                    </div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-hearth-muted">Profile Banner</label>
                   <div className="grid grid-cols-4 gap-2">
-                    {BANNER_PRESETS.map((b) => (
+                    {BANNER_PRESETS.map((b, idx) => (
                       <button
                         key={b}
                         type="button"
+                        aria-label={`Select profile banner ${idx + 1}`}
                         onClick={() => setBannerStyle(b)}
                         style={{ background: b }}
-                        className={`h-8 rounded-lg border-2 ${
+                        className={`h-8 rounded-xl border-2 apple-press ${
                           bannerStyle === b ? 'border-white' : 'border-transparent'
                         }`}
                       />
@@ -306,118 +707,19 @@ export const UserSettingsModal: React.FC = () => {
 
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold transition"
+                  className="px-5 py-2.5 rounded-full bg-hearth-accent hover:bg-hearth-accentHover text-white text-xs font-semibold apple-press shadow-glow"
                 >
                   Save Profile
                 </button>
               </form>
             )}
 
-            {tab === 'appearance' && (
-              <div className="space-y-5">
-                <div className="space-y-2.5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-hearth-muted">
-                    Instant Themes (Persisted)
-                  </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {THEMES.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setTheme(t.id)}
-                        className={`p-3 rounded-xl border text-left flex items-center gap-3 transition ${
-                          theme === t.id
-                            ? 'border-hearth-accent bg-hearth-accentSoft'
-                            : 'border-hearth-border bg-hearth-input hover:bg-hearth-hover'
-                        }`}
-                      >
-                        <div className="flex -space-x-1.5">
-                          <span
-                            className="w-6 h-6 rounded-full border border-white/20"
-                            style={{ backgroundColor: t.swatch[0] }}
-                          />
-                          <span
-                            className="w-6 h-6 rounded-full border border-white/20"
-                            style={{ backgroundColor: t.swatch[1] }}
-                          />
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold">{t.name}</div>
-                          <div className="text-[11px] text-hearth-muted">{t.desc}</div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-2.5">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-hearth-muted">
-                    Custom Accent Color
-                  </h3>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {ACCENTS.map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        onClick={() => setAccentColor(hex)}
-                        style={{ backgroundColor: hex }}
-                        className={`w-8 h-8 rounded-full border-2 transition ${
-                          accentColor.toLowerCase() === hex.toLowerCase()
-                            ? 'border-white scale-110'
-                            : 'border-transparent opacity-85 hover:opacity-100'
-                        }`}
-                      />
-                    ))}
-                    <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-hearth-input border border-hearth-border text-xs cursor-pointer">
-                      <span>Custom:</span>
-                      <input
-                        type="color"
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        className="w-6 h-6 bg-transparent border-0 cursor-pointer"
-                      />
-                    </label>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-xl bg-hearth-input border border-hearth-border space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-hearth-muted">
-                    Message Layout &amp; Sound
-                  </h3>
-                  <div className="grid grid-cols-2 gap-2">
-                    {(['cozy', 'compact'] as DensityId[]).map((d) => (
-                      <button
-                        key={d}
-                        type="button"
-                        onClick={() => setDensity(d)}
-                        className={`py-2 rounded-xl border text-xs capitalize transition ${
-                          density === d
-                            ? 'border-hearth-accent bg-hearth-accentSoft font-semibold'
-                            : 'border-hearth-border bg-hearth-elevated text-hearth-muted'
-                        }`}
-                      >
-                        {d}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span>Soundboard Audio</span>
-                    <AppleSwitch
-                      checked={soundEffectsEnabled}
-                      onChange={setSoundEffectsEnabled}
-                      ariaLabel="Toggle soundboard audio"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
             {tab === 'voice' && (
               <div className="space-y-5">
-                <div className="p-4 rounded-xl bg-hearth-input border border-hearth-border space-y-3">
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-semibold">WebAudio Noise Gate</div>
+                      <div className="text-xs font-semibold">Voice Noise Gate</div>
                       <div className="text-[11px] text-hearth-muted">
                         Suppresses background keyboard &amp; fan noise below threshold.
                       </div>
@@ -440,23 +742,23 @@ export const UserSettingsModal: React.FC = () => {
                       step={0.01}
                       value={noiseGateThreshold}
                       onChange={(e) => setNoiseGate(noiseGateEnabled, Number(e.target.value))}
-                      className="w-full accent-indigo-500"
+                      className="w-full accent-[#0a84ff]"
                     />
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-hearth-input border border-hearth-border space-y-3">
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-xs font-semibold">Push-to-Talk (PTT)</div>
+                      <div className="text-xs font-semibold">Hold-to-Talk</div>
                       <div className="text-[11px] text-hearth-muted">
-                        Hold your chosen key to transmit audio while in a voice room.
+                        Hold your chosen key to transmit audio while in a Live Room.
                       </div>
                     </div>
                     <AppleSwitch
                       checked={pttEnabled}
                       onChange={(v) => setPttConfig(v)}
-                      ariaLabel="Toggle Push to Talk"
+                      ariaLabel="Toggle Hold to Talk"
                     />
                   </div>
                   <div className="flex items-center justify-between">
@@ -468,22 +770,22 @@ export const UserSettingsModal: React.FC = () => {
                         e.preventDefault();
                         setPttConfig(pttEnabled, e.code);
                         setCapturingPtt(false);
-                        showToast(`Push-to-Talk key set to ${e.code}`, 'success');
+                        showToast(`Hold-to-Talk key set to ${e.code}`, 'success');
                       }}
                       onClick={() => setCapturingPtt(true)}
-                      className="px-3 py-1.5 rounded-lg bg-hearth-elevated border border-hearth-border text-xs font-mono hover:border-hearth-accent"
+                      className="px-3 py-1.5 rounded-xl bg-hearth-elevated border border-hearth-border text-xs font-mono hover:border-hearth-accent"
                     >
                       {capturingPtt ? 'Press any key...' : pttKey}
                     </button>
                   </div>
                 </div>
 
-                <div className="p-4 rounded-xl bg-hearth-input border border-hearth-border space-y-3">
+                <div className="p-4 rounded-2xl bg-hearth-input border border-hearth-border space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
                       <div className="text-xs font-semibold">Custom TURN Relay (Optional)</div>
                       <div className="text-[11px] text-hearth-muted">
-                        Public Google STUN servers are enabled by default. Add TURN for strict NATs.
+                        Public STUN servers are enabled by default. Add TURN for strict networks.
                       </div>
                     </div>
                     <AppleSwitch
@@ -498,14 +800,14 @@ export const UserSettingsModal: React.FC = () => {
                         value={turnDraft.urls}
                         onChange={(e) => setTurnDraft({ ...turnDraft, urls: e.target.value })}
                         placeholder="turn:relay.example.com:3478"
-                        className="w-full px-3 py-1.5 rounded-lg bg-hearth-elevated border border-hearth-border text-xs font-mono"
+                        className="w-full px-3 py-1.5 rounded-xl bg-hearth-elevated border border-hearth-border text-xs font-mono"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <input
                           value={turnDraft.username}
                           onChange={(e) => setTurnDraft({ ...turnDraft, username: e.target.value })}
                           placeholder="TURN username"
-                          className="px-3 py-1.5 rounded-lg bg-hearth-elevated border border-hearth-border text-xs"
+                          className="px-3 py-1.5 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
                         />
                         <input
                           type="password"
@@ -514,7 +816,7 @@ export const UserSettingsModal: React.FC = () => {
                             setTurnDraft({ ...turnDraft, credential: e.target.value })
                           }
                           placeholder="TURN credential"
-                          className="px-3 py-1.5 rounded-lg bg-hearth-elevated border border-hearth-border text-xs"
+                          className="px-3 py-1.5 rounded-xl bg-hearth-elevated border border-hearth-border text-xs"
                         />
                       </div>
                     </div>
@@ -523,11 +825,11 @@ export const UserSettingsModal: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setTurnConfig(turnDraft);
-                      showToast('WebRTC ICE/TURN settings saved.', 'success');
+                      showToast('Connection relay settings saved.', 'success');
                     }}
-                    className="px-4 py-1.5 rounded-lg bg-hearth-accent text-white text-xs font-semibold"
+                    className="px-4 py-1.5 rounded-full bg-hearth-accent text-white text-xs font-semibold apple-press"
                   >
-                    Save TURN Config
+                    Save Relay Config
                   </button>
                 </div>
               </div>
@@ -537,8 +839,8 @@ export const UserSettingsModal: React.FC = () => {
               <div className="space-y-3">
                 <p className="text-xs text-hearth-muted">
                   In <strong>Local Sandbox Mode</strong>, each browser tab can act as a different
-                  user. Open UrChat in a second tab and switch users to test live real-time chat,
-                  reactions, WebRTC voice/video, P2P file drop, and E2EE DMs across tabs.
+                  profile. Open UrChat in a second tab and switch profiles to test live cross-tab
+                  chat, friend requests, read receipts, and E2EE.
                 </p>
                 <div className="space-y-2">
                   {Object.values(users)
@@ -551,9 +853,9 @@ export const UserSettingsModal: React.FC = () => {
                           type="button"
                           onClick={async () => {
                             await switchSandboxUser(u.id);
-                            showToast(`This tab is now signed in as ${u.displayName}.`, 'success');
+                            showToast(`Switched tab to ${u.displayName}.`, 'success');
                           }}
-                          className={`w-full p-3 rounded-xl border flex items-center justify-between transition ${
+                          className={`w-full p-3 rounded-2xl border flex items-center justify-between apple-press ${
                             active
                               ? 'border-hearth-accent bg-hearth-accentSoft'
                               : 'border-hearth-border bg-hearth-input hover:bg-hearth-hover'
@@ -563,12 +865,14 @@ export const UserSettingsModal: React.FC = () => {
                             <Avatar user={u} size="sm" showStatus />
                             <div className="text-left">
                               <div className="text-xs font-semibold">{u.displayName}</div>
-                              <div className="text-[11px] text-hearth-muted">@{u.username}</div>
+                              <div className="text-[11px] text-hearth-muted font-mono">
+                                @{u.username} • {u.friendCode}
+                              </div>
                             </div>
                           </div>
                           {active && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-hearth-accent text-white font-semibold">
-                              Active Tab
+                            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-hearth-accent text-white font-semibold">
+                              Active
                             </span>
                           )}
                         </button>

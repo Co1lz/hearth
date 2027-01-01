@@ -71,7 +71,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
       <button
         type="button"
         onClick={togglePlay}
-        aria-label={playing ? 'Pause voice note' : 'Play voice note'}
+        aria-label={playing ? 'Pause audio clip' : 'Play audio clip'}
         className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 apple-press ${
           isMineBubble
             ? 'bg-white/20 hover:bg-white/30 text-white'
@@ -104,7 +104,7 @@ export const VoiceNotePlayer: React.FC<VoiceNotePlayerProps> = ({
         </div>
         <div className="flex items-center justify-between text-[10px] opacity-80 font-mono">
           <span>{formatSecs(voiceNote.durationSeconds)}</span>
-          <span>Voice Note</span>
+          <span>Audio Clip</span>
         </div>
       </div>
 
